@@ -1,5 +1,6 @@
 package net.mastermaxi.mastermaxisvanillaplus.mixin;
 
+import net.mastermaxi.mastermaxisvanillaplus.item.PrismarineArrowRestItem;
 import net.minecraft.item.BowItem;
 import net.minecraft.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,9 +20,8 @@ public class BowItemMixin {
 
     @Inject(method = "getProjectiles", at = @At("HEAD"), cancellable = true)
     private void restrictArrowsForVanillaBow(CallbackInfoReturnable<Predicate<ItemStack>> cir) {
-        Object self = this;
-        if (self.getClass() == BowItem.class) {
-            cir.setReturnValue(net.mastermaxi.mastermaxisvanillaplus.item.PrismarineArrowRestItem.VANILLA_BOW_PROJECTILES);
+        if (PrismarineArrowRestItem.isVanillaBow(this)) {
+            cir.setReturnValue(PrismarineArrowRestItem.VANILLA_BOW_PROJECTILES);
         }
     }
 }

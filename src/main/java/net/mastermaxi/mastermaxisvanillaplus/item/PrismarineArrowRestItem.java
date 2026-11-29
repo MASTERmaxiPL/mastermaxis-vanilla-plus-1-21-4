@@ -51,6 +51,10 @@ public class PrismarineArrowRestItem extends Item {
         }
     }
 
+    public static boolean isVanillaBow(Object item) {
+        return item.getClass() == net.minecraft.item.BowItem.class;
+    }
+
     public static final java.util.function.Predicate<ItemStack> VANILLA_BOW_PROJECTILES = stack ->
             stack.isIn(net.minecraft.registry.tag.ItemTags.ARROWS)
                     && !stack.isOf(ItemInit.HEAVY_ARROW)

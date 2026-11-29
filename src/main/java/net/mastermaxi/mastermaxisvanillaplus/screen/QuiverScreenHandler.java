@@ -3,6 +3,7 @@ package net.mastermaxi.mastermaxisvanillaplus.screen;
 import io.wispforest.accessories.api.AccessoriesCapability;
 import io.wispforest.accessories.api.AccessoriesContainer;
 import net.mastermaxi.mastermaxisvanillaplus.entity.custom.BackpackEntity;
+import net.mastermaxi.mastermaxisvanillaplus.item.BackpackUpgradeHelper;
 import net.mastermaxi.mastermaxisvanillaplus.item.BoltItem;
 import net.mastermaxi.mastermaxisvanillaplus.item.QuiverItem;
 import net.minecraft.entity.Entity;
@@ -87,12 +88,7 @@ public class QuiverScreenHandler extends ScreenHandler {
             arrows.set(i, this.quiverInventory.getStack(i));
         }
         QuiverItem.setStoredArrows(this.quiverStack, arrows);
-
-        AccessoriesCapability cap = AccessoriesCapability.get(player);
-        if (cap != null) {
-            AccessoriesContainer back = cap.getContainers().get("back");
-            if (back != null) back.markChanged();
-        }
+        BackpackUpgradeHelper.markBackpackChanged(player);
 
         if (this.entityId >= 0) {
             Entity e = player.getWorld().getEntityById(this.entityId);
