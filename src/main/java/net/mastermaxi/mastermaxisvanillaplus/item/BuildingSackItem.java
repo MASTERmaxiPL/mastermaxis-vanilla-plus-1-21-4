@@ -111,25 +111,11 @@ public class BuildingSackItem extends Item implements Accessory {
     }
 
     public static DefaultedList<ItemStack> getStoredBlocks(ItemStack stack) {
-        DefaultedList<ItemStack> list = DefaultedList.ofSize(SLOTS, ItemStack.EMPTY);
-        ContainerComponent component = stack.getOrDefault(DataComponentTypes.CONTAINER, ContainerComponent.DEFAULT);
-        component.copyTo(list);
-        return list;
+        return ContainerItemHelper.getStoredStacks(stack, SLOTS);
     }
 
     public static void setStoredBlocks(ItemStack stack, DefaultedList<ItemStack> blocks) {
-        boolean hasAny = false;
-        for (ItemStack b : blocks) {
-            if (!b.isEmpty()) {
-                hasAny = true;
-                break;
-            }
-        }
-        if (hasAny) {
-            stack.set(DataComponentTypes.CONTAINER, ContainerComponent.fromStacks(blocks));
-        } else {
-            stack.remove(DataComponentTypes.CONTAINER);
-        }
+        ContainerItemHelper.setStoredStacks(stack, blocks);
     }
 
     public void dropStoredBlocks(World world, PlayerEntity player, ItemStack sackStack) {

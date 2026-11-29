@@ -22,7 +22,7 @@ public class PotionBandolierHelper {
         AccessoriesContainer belt = cap.getContainers().get("belt");
         if (belt == null) return;
         ItemStack bandolierStack = belt.getAccessories().getStack(0);
-        if (!(bandolierStack.getItem() instanceof PotionBandolierItem bandolierItem)) return;
+        if (!(bandolierStack.getItem() instanceof PotionBandolierItem)) return;
 
         PotionBandolierState state = bandolierStack.getOrDefault(ModDataComponentTypes.POTION_BANDOLIER_STATE, PotionBandolierState.DEFAULT);
 

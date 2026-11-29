@@ -128,25 +128,11 @@ public class ToolPouchItem extends Item implements Accessory {
     }
 
     public static DefaultedList<ItemStack> getStoredTools(ItemStack stack) {
-        DefaultedList<ItemStack> list = DefaultedList.ofSize(SLOTS, ItemStack.EMPTY);
-        ContainerComponent component = stack.getOrDefault(DataComponentTypes.CONTAINER, ContainerComponent.DEFAULT);
-        component.copyTo(list);
-        return list;
+        return ContainerItemHelper.getStoredStacks(stack, SLOTS);
     }
 
     public static void setStoredTools(ItemStack stack, DefaultedList<ItemStack> tools) {
-        boolean hasAny = false;
-        for (ItemStack tool : tools) {
-            if (!tool.isEmpty()) {
-                hasAny = true;
-                break;
-            }
-        }
-        if (hasAny) {
-            stack.set(DataComponentTypes.CONTAINER, ContainerComponent.fromStacks(tools));
-        } else {
-            stack.remove(DataComponentTypes.CONTAINER);
-        }
+        ContainerItemHelper.setStoredStacks(stack, tools);
     }
 
     public void dropStoredTools(World world, PlayerEntity player, ItemStack toolPouchStack) {

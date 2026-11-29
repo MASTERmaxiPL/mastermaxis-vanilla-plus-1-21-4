@@ -88,25 +88,11 @@ public class QuiverItem extends Item implements Accessory {
     }
 
     public static DefaultedList<ItemStack> getStoredArrows(ItemStack stack) {
-        DefaultedList<ItemStack> list = DefaultedList.ofSize(SLOTS, ItemStack.EMPTY);
-        ContainerComponent component = stack.getOrDefault(DataComponentTypes.CONTAINER, ContainerComponent.DEFAULT);
-        component.copyTo(list);
-        return list;
+        return ContainerItemHelper.getStoredStacks(stack, SLOTS);
     }
 
     public static void setStoredArrows(ItemStack stack, DefaultedList<ItemStack> arrows) {
-        boolean hasArrows = false;
-        for (ItemStack arrow : arrows) {
-            if (!arrow.isEmpty()) {
-                hasArrows = true;
-                break;
-            }
-        }
-        if (hasArrows) {
-            stack.set(DataComponentTypes.CONTAINER, ContainerComponent.fromStacks(arrows));
-        } else {
-            stack.remove(DataComponentTypes.CONTAINER);
-        }
+        ContainerItemHelper.setStoredStacks(stack, arrows);
     }
 
     @Override

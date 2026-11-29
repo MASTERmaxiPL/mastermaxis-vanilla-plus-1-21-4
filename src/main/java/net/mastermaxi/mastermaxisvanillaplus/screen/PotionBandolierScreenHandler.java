@@ -104,7 +104,7 @@ public class PotionBandolierScreenHandler extends ScreenHandler {
             } else {
                 // Moving from Player Inventory to Potion Bandolier (slots 0..5)
                 if (PotionBandolierItem.isPotion(originalStack)) {
-                    if (!this.insertPotionItem(originalStack, 0, 6)) {
+                    if (!this.insertPotionItem(originalStack)) {
                         return ItemStack.EMPTY;
                     }
                 } else {
@@ -128,10 +128,10 @@ public class PotionBandolierScreenHandler extends ScreenHandler {
         return newStack;
     }
 
-    private boolean insertPotionItem(ItemStack stack, int startIndex, int endIndex) {
+    private boolean insertPotionItem(ItemStack stack) {
         boolean transferred = false;
 
-        for (int i = startIndex; i < endIndex; i++) {
+        for (int i = 0; i < PotionBandolierItem.SLOTS; i++) {
             Slot targetSlot = this.slots.get(i);
             ItemStack slotStack = targetSlot.getStack();
 
@@ -151,7 +151,7 @@ public class PotionBandolierScreenHandler extends ScreenHandler {
         }
 
         if (!stack.isEmpty()) {
-            for (int i = startIndex; i < endIndex; i++) {
+            for (int i = 0; i < PotionBandolierItem.SLOTS; i++) {
                 Slot targetSlot = this.slots.get(i);
                 ItemStack slotStack = targetSlot.getStack();
 

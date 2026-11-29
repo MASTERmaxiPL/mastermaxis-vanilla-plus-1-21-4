@@ -110,25 +110,11 @@ public class PotionBandolierItem extends Item implements Accessory {
     }
 
     public static DefaultedList<ItemStack> getStoredPotions(ItemStack stack) {
-        DefaultedList<ItemStack> list = DefaultedList.ofSize(SLOTS, ItemStack.EMPTY);
-        ContainerComponent component = stack.getOrDefault(DataComponentTypes.CONTAINER, ContainerComponent.DEFAULT);
-        component.copyTo(list);
-        return list;
+        return ContainerItemHelper.getStoredStacks(stack, SLOTS);
     }
 
     public static void setStoredPotions(ItemStack stack, DefaultedList<ItemStack> potions) {
-        boolean hasAny = false;
-        for (ItemStack potion : potions) {
-            if (!potion.isEmpty()) {
-                hasAny = true;
-                break;
-            }
-        }
-        if (hasAny) {
-            stack.set(DataComponentTypes.CONTAINER, ContainerComponent.fromStacks(potions));
-        } else {
-            stack.remove(DataComponentTypes.CONTAINER);
-        }
+        ContainerItemHelper.setStoredStacks(stack, potions);
     }
 
     public void dropStoredPotions(World world, PlayerEntity player, ItemStack bandolierStack) {
