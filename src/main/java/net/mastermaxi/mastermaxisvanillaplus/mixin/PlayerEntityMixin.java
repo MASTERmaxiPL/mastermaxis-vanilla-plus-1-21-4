@@ -91,4 +91,22 @@ public abstract class PlayerEntityMixin {
             cir.setReturnValue(ItemStack.EMPTY);
         }
     }
+
+    @Inject(method = "dropItem(Lnet/minecraft/item/ItemStack;ZZ)Lnet/minecraft/entity/ItemEntity;", at = @At("HEAD"))
+    private void dropStoredItemsFromBeltItems(ItemStack stack, boolean throwRandomly, boolean retainOwnership, CallbackInfoReturnable<net.minecraft.entity.ItemEntity> cir) {
+        if (stack.isEmpty()) return;
+        PlayerEntity player = (PlayerEntity) (Object) this;
+        if (player.getWorld().isClient) return;
+
+        if (stack.getItem() instanceof net.mastermaxi.mastermaxisvanillaplus.item.PotionBandolierItem bandolierItem) {
+            bandolierItem.dropStoredPotions(player.getWorld(), player, stack);
+            stack.remove(net.minecraft.component.DataComponentTypes.CONTAINER);
+        } else if (stack.getItem() instanceof net.mastermaxi.mastermaxisvanillaplus.item.ToolPouchItem toolPouchItem) {
+            toolPouchItem.dropStoredTools(player.getWorld(), player, stack);
+            stack.remove(net.minecraft.component.DataComponentTypes.CONTAINER);
+        } else if (stack.getItem() instanceof net.mastermaxi.mastermaxisvanillaplus.item.BuildingSackItem sackItem) {
+            sackItem.dropStoredBlocks(player.getWorld(), player, stack);
+            stack.remove(net.minecraft.component.DataComponentTypes.CONTAINER);
+        }
+    }
 }

@@ -37,7 +37,8 @@
 		"minecraft": "~1.21.4",
 		"java": ">=21",
 		"fabric-api": "*",
-		"accessories": ">=1.2.19-beta+1.21.4"
+		"accessories": ">=1.2.19-beta+1.21.4",
+		"geckolib": ">=4.8.4"
 	},
 	"suggests": {
 		"modmenu": "*"

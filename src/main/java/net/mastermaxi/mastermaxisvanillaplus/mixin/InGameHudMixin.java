@@ -86,6 +86,84 @@ public class InGameHudMixin {
                 context.drawStackOverlay(this.client.textRenderer, emptyArrow, baseX, y, "0");
             }
         }
+
+        renderToolPouchOverlay(context);
+        renderBuildingSackOverlay(context);
+    }
+
+    @Unique
+    private static final Identifier TOOL_POUCH_HOTBAR_TEXTURE = Identifier.of("mastermaxisvanillaplus", "textures/gui/container/tool_pouch_hotbar.png");
+    @Unique
+    private static final Identifier BUILDING_SACK_HOTBAR_TEXTURE = Identifier.of("mastermaxisvanillaplus", "textures/gui/container/building_sack_hotbar.png");
+    @Unique
+    private static final Identifier HOTBAR_SELECTION_SPRITE = Identifier.ofVanilla("hud/hotbar_selection");
+
+    @Unique
+    private void renderToolPouchOverlay(DrawContext context) {
+        if (!net.mastermaxi.mastermaxisvanillaplus.client.ToolPouchClientHandler.isOverlayActive()) return;
+
+        ItemStack toolPouchStack = net.mastermaxi.mastermaxisvanillaplus.item.ToolPouchItem.getEquippedToolPouch(this.client.player);
+        if (toolPouchStack.isEmpty()) return;
+
+        net.minecraft.util.collection.DefaultedList<ItemStack> tools = net.mastermaxi.mastermaxisvanillaplus.item.ToolPouchItem.getStoredTools(toolPouchStack);
+        int selectedIndex = net.mastermaxi.mastermaxisvanillaplus.client.ToolPouchClientHandler.getSelectedIndex();
+
+        int startX = (context.getScaledWindowWidth() - 122) / 2;
+        int y = context.getScaledWindowHeight() - 22 - 26;
+
+        context.drawTexture(RenderLayer::getGuiTextured, TOOL_POUCH_HOTBAR_TEXTURE, startX, y, 0.0F, 0.0F, 122, 22, 122, 22);
+
+        int selX = startX + selectedIndex * 20 - 1;
+        context.drawGuiTexture(RenderLayer::getGuiTextured, HOTBAR_SELECTION_SPRITE, selX, y - 1, 24, 23);
+
+        for (int i = 0; i < 6; i++) {
+            ItemStack tool = tools.get(i);
+            if (!tool.isEmpty()) {
+                int itemX = startX + 3 + i * 20;
+                int itemY = y + 3;
+                context.drawItem(tool, itemX, itemY);
+                context.drawStackOverlay(this.client.textRenderer, tool, itemX, itemY);
+            }
+        }
+
+        ItemStack selectedTool = tools.get(selectedIndex);
+        if (!selectedTool.isEmpty()) {
+            net.minecraft.text.Text name = selectedTool.getName();
+            int textWidth = this.client.textRenderer.getWidth(name);
+            int textX = (context.getScaledWindowWidth() - textWidth) / 2;
+            int textY = y - 12;
+            context.drawTextWithShadow(this.client.textRenderer, name, textX, textY, 0xFFFFFF);
+        }
+    }
+
+    @Unique
+    private void renderBuildingSackOverlay(DrawContext context) {
+        if (this.client.player == null) return;
+        ItemStack sackStack = net.mastermaxi.mastermaxisvanillaplus.item.BuildingSackItem.getEquippedBuildingSack(this.client.player);
+        if (sackStack.isEmpty()) return;
+
+        net.mastermaxi.mastermaxisvanillaplus.component.BuildingSackState state = sackStack.getOrDefault(
+                net.mastermaxi.mastermaxisvanillaplus.component.ModDataComponentTypes.BUILDING_SACK_STATE,
+                net.mastermaxi.mastermaxisvanillaplus.component.BuildingSackState.DEFAULT
+        );
+        if (!state.active()) return;
+
+        net.minecraft.util.collection.DefaultedList<ItemStack> blocks = net.mastermaxi.mastermaxisvanillaplus.item.BuildingSackItem.getStoredBlocks(sackStack);
+
+        int startX = (context.getScaledWindowWidth() - 122) / 2;
+        int y = context.getScaledWindowHeight() - 22 - 26;
+
+        context.drawTexture(RenderLayer::getGuiTextured, BUILDING_SACK_HOTBAR_TEXTURE, startX, y, 0.0F, 0.0F, 122, 22, 122, 22);
+
+        for (int i = 0; i < 6; i++) {
+            ItemStack block = blocks.get(i);
+            if (!block.isEmpty()) {
+                int itemX = startX + 3 + i * 20;
+                int itemY = y + 3;
+                context.drawItem(block, itemX, itemY);
+                context.drawStackOverlay(this.client.textRenderer, block, itemX, itemY);
+            }
+        }
     }
 
     @Unique

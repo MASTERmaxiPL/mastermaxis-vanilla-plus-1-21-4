@@ -227,9 +227,11 @@ public class ModLootTableModifiers {
 
             // 5. Curse of Welding via Fishing (treasure in every biome)
             if (LootTables.FISHING_TREASURE_GAMEPLAY.equals(key)) {
-                tableBuilder.modifyPools(poolBuilder -> poolBuilder.with(ItemEntry.builder(Items.BOOK)
-                        .weight(1)
-                        .apply(new SetEnchantmentsLootFunction.Builder().enchantment(curseEntry, ConstantLootNumberProvider.create(1)))));
+                tableBuilder.pool(LootPool.builder()
+                        .rolls(ConstantLootNumberProvider.create(1))
+                        .with(ItemEntry.builder(Items.BOOK)
+                                .weight(1)
+                                .apply(new SetEnchantmentsLootFunction.Builder().enchantment(curseEntry, ConstantLootNumberProvider.create(1)))));
             }
 
         });

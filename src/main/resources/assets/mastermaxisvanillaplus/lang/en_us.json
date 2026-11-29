@@ -202,8 +202,19 @@
   "item.mastermaxisvanillaplus.ender_backpack": "Ender Backpack",
   "item.mastermaxisvanillaplus.quiver": "Quiver",
   "item.mastermaxisvanillaplus.magnet": "Magnet",
+  "item.mastermaxisvanillaplus.potion_bandolier": "Potion Bandolier",
+  "item.mastermaxisvanillaplus.tool_pouch": "Tool Pouch",
+  "item.mastermaxisvanillaplus.building_sack": "Building Sack",
+  "container.mastermaxisvanillaplus.potion_bandolier": "Potion Bandolier",
+  "container.mastermaxisvanillaplus.tool_pouch": "Tool Pouch",
+  "container.mastermaxisvanillaplus.building_sack": "Building Sack",
   "entity.mastermaxisvanillaplus.backpack": "Backpack",
   "category.mastermaxisvanillaplus": "Vanilla+",
   "key.mastermaxisvanillaplus.open_backpack": "Open Backpack",
-  "key.mastermaxisvanillaplus.place_backpack": "Place Backpack"
+  "key.mastermaxisvanillaplus.place_backpack": "Place Backpack",
+  "key.mastermaxisvanillaplus.potion_bandolier": "Potion Bandolier",
+  "key.mastermaxisvanillaplus.tool_pouch": "Tool Pouch",
+  "key.mastermaxisvanillaplus.building_sack": "Building Sack",
+  "accessories.slot.belt": "Belt",
+  "accessories.slot.belt.cosmetic": "Cosmetic Belt"
 }

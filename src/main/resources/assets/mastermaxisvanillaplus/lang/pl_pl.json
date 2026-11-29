@@ -202,8 +202,19 @@
   "item.mastermaxisvanillaplus.ender_backpack": "Plecak Endu",
   "item.mastermaxisvanillaplus.quiver": "Kołczan",
   "item.mastermaxisvanillaplus.magnet": "Magnes",
+  "item.mastermaxisvanillaplus.potion_bandolier": "Bandolier na mikstury",
+  "item.mastermaxisvanillaplus.tool_pouch": "Sakwa na narzędzia",
+  "item.mastermaxisvanillaplus.building_sack": "Worek budowlany",
+  "container.mastermaxisvanillaplus.potion_bandolier": "Bandolier na mikstury",
+  "container.mastermaxisvanillaplus.tool_pouch": "Sakwa na narzędzia",
+  "container.mastermaxisvanillaplus.building_sack": "Worek budowlany",
   "entity.mastermaxisvanillaplus.backpack": "Plecak",
   "category.mastermaxisvanillaplus": "Vanilla+",
   "key.mastermaxisvanillaplus.open_backpack": "Otwórz plecak",
-  "key.mastermaxisvanillaplus.place_backpack": "Postaw plecak"
+  "key.mastermaxisvanillaplus.place_backpack": "Postaw plecak",
+  "key.mastermaxisvanillaplus.potion_bandolier": "Bandolier na mikstury",
+  "key.mastermaxisvanillaplus.tool_pouch": "Sakwa na narzędzia",
+  "key.mastermaxisvanillaplus.building_sack": "Worek budowlany",
+  "accessories.slot.belt": "Pas",
+  "accessories.slot.belt.cosmetic": "Ozdobny pas"
 }

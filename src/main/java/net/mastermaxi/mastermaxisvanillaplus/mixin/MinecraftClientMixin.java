@@ -20,13 +20,30 @@ public abstract class MinecraftClientMixin {
 
     @Inject(method = "doAttack()Z", at = @At("HEAD"), cancellable = true)
     private void cancelAttackWhenAimingCrossbow(CallbackInfoReturnable<Boolean> cir) {
+        if (net.mastermaxi.mastermaxisvanillaplus.client.ToolPouchClientHandler.isOverlayActive()) {
+            net.mastermaxi.mastermaxisvanillaplus.client.ToolPouchClientHandler.closeOverlay();
+            cir.setReturnValue(false);
+            return;
+        }
         if (ViewfinderHelper.isHoldingChargedViewfinderCrossbow(this.player)) {
             cir.setReturnValue(false);
         }
     }
 
+    @Inject(method = "doItemUse()V", at = @At("HEAD"), cancellable = true)
+    private void handleToolPouchConfirmation(CallbackInfo ci) {
+        if (net.mastermaxi.mastermaxisvanillaplus.client.ToolPouchClientHandler.isOverlayActive()) {
+            net.mastermaxi.mastermaxisvanillaplus.client.ToolPouchClientHandler.confirmSelection();
+            ci.cancel();
+        }
+    }
+
     @Inject(method = "handleBlockBreaking(Z)V", at = @At("HEAD"), cancellable = true)
     private void cancelBlockBreakingWhenAimingCrossbow(boolean breaking, CallbackInfo ci) {
+        if (net.mastermaxi.mastermaxisvanillaplus.client.ToolPouchClientHandler.isOverlayActive()) {
+            ci.cancel();
+            return;
+        }
         if (ViewfinderHelper.isHoldingChargedViewfinderCrossbow(this.player)) {
             ci.cancel();
         }

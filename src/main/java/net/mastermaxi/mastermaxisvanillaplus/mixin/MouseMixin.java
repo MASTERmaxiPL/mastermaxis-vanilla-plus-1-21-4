@@ -36,4 +36,12 @@ public class MouseMixin {
         }
         original.call(player, dx, dy);
     }
+
+    @org.spongepowered.asm.mixin.injection.Inject(method = "onMouseScroll", at = @At("HEAD"), cancellable = true)
+    private void interceptToolPouchScroll(long window, double horizontal, double vertical, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        if (window == this.client.getWindow().getHandle() && net.mastermaxi.mastermaxisvanillaplus.client.ToolPouchClientHandler.isOverlayActive()) {
+            net.mastermaxi.mastermaxisvanillaplus.client.ToolPouchClientHandler.onMouseScroll(vertical != 0 ? vertical : horizontal);
+            ci.cancel();
+        }
+    }
 }

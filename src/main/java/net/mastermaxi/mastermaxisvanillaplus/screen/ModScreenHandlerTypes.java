@@ -28,6 +28,24 @@ public class ModScreenHandlerTypes {
             new ScreenHandlerType<>(QuiverScreenHandler::new, FeatureFlags.VANILLA_FEATURES)
     );
 
+    public static final ScreenHandlerType<PotionBandolierScreenHandler> POTION_BANDOLIER = Registry.register(
+            Registries.SCREEN_HANDLER,
+            MASTERmaxisVanillaPlus.id("potion_bandolier"),
+            new ScreenHandlerType<>(PotionBandolierScreenHandler::new, FeatureFlags.VANILLA_FEATURES)
+    );
+
+    public static final ScreenHandlerType<ToolPouchScreenHandler> TOOL_POUCH = Registry.register(
+            Registries.SCREEN_HANDLER,
+            MASTERmaxisVanillaPlus.id("tool_pouch"),
+            new ScreenHandlerType<>(ToolPouchScreenHandler::new, FeatureFlags.VANILLA_FEATURES)
+    );
+
+    public static final ScreenHandlerType<BuildingSackScreenHandler> BUILDING_SACK = Registry.register(
+            Registries.SCREEN_HANDLER,
+            MASTERmaxisVanillaPlus.id("building_sack"),
+            new ScreenHandlerType<>(BuildingSackScreenHandler::new, FeatureFlags.VANILLA_FEATURES)
+    );
+
     public static void initialize() {
         MASTERmaxisVanillaPlus.LOGGER.info("Registering ScreenHandlerTypes for " + MASTERmaxisVanillaPlus.MOD_ID);
     }

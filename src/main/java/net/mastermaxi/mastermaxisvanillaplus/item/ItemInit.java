@@ -101,6 +101,9 @@ public class ItemInit {
     public static final Item ENDER_BACKPACK = register("ender_backpack", new Item.Settings(), settings -> new BackpackItem(BackpackItem.BackpackTier.ENDER, settings));
     public static final Item QUIVER = register("quiver", new Item.Settings(), QuiverItem::new);
     public static final Item MAGNET = register("magnet", new Item.Settings().maxCount(1), MagnetItem::new);
+    public static final Item POTION_BANDOLIER = register("potion_bandolier", new Item.Settings().maxCount(1), PotionBandolierItem::new);
+    public static final Item TOOL_POUCH = register("tool_pouch", new Item.Settings().maxCount(1), ToolPouchItem::new);
+    public static final Item BUILDING_SACK = register("building_sack", new Item.Settings().maxCount(1), BuildingSackItem::new);
 
     private static Item register(String name, Item.Settings itemSettings, ItemCreator creator) {
         Identifier id = MASTERmaxisVanillaPlus.id(name);
@@ -156,6 +159,9 @@ public class ItemInit {
             entries.add(ENDER_BACKPACK);
             entries.add(QUIVER);
             entries.add(MAGNET);
+            entries.add(POTION_BANDOLIER);
+            entries.add(TOOL_POUCH);
+            entries.add(BUILDING_SACK);
 
             // Projectiles & Ammunition
             entries.add(HEAVY_ARROW);

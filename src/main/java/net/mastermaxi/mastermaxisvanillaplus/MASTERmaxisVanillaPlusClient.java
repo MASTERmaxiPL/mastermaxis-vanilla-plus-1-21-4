@@ -102,6 +102,21 @@ public class MASTERmaxisVanillaPlusClient implements ClientModInitializer {
                 net.mastermaxi.mastermaxisvanillaplus.client.gui.screen.QuiverScreen::new
         );
 
+        net.minecraft.client.gui.screen.ingame.HandledScreens.register(
+                net.mastermaxi.mastermaxisvanillaplus.screen.ModScreenHandlerTypes.POTION_BANDOLIER,
+                net.mastermaxi.mastermaxisvanillaplus.client.gui.screen.PotionBandolierScreen::new
+        );
+
+        net.minecraft.client.gui.screen.ingame.HandledScreens.register(
+                net.mastermaxi.mastermaxisvanillaplus.screen.ModScreenHandlerTypes.TOOL_POUCH,
+                net.mastermaxi.mastermaxisvanillaplus.client.gui.screen.ToolPouchScreen::new
+        );
+
+        net.minecraft.client.gui.screen.ingame.HandledScreens.register(
+                net.mastermaxi.mastermaxisvanillaplus.screen.ModScreenHandlerTypes.BUILDING_SACK,
+                net.mastermaxi.mastermaxisvanillaplus.client.gui.screen.BuildingSackScreen::new
+        );
+
         // Register backpack and quiver model layers
         EntityModelLayerRegistry.registerModelLayer(net.mastermaxi.mastermaxisvanillaplus.model.Leather_Backpack.LAYER_LOCATION, net.mastermaxi.mastermaxisvanillaplus.model.Leather_Backpack::getTexturedModelData);
         EntityModelLayerRegistry.registerModelLayer(Iron_Netherite_Backpack.LAYER_LOCATION, Iron_Netherite_Backpack::getTexturedModelData);
@@ -137,6 +152,27 @@ public class MASTERmaxisVanillaPlusClient implements ClientModInitializer {
                         "category.mastermaxisvanillaplus"
                 )
         );
+        KEY_POTION_BANDOLIER = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(
+                new net.minecraft.client.option.KeyBinding(
+                        "key.mastermaxisvanillaplus.potion_bandolier",
+                        org.lwjgl.glfw.GLFW.GLFW_KEY_G,
+                        "category.mastermaxisvanillaplus"
+                )
+        );
+        KEY_TOOL_POUCH = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(
+                new net.minecraft.client.option.KeyBinding(
+                        "key.mastermaxisvanillaplus.tool_pouch",
+                        org.lwjgl.glfw.GLFW.GLFW_KEY_R,
+                        "category.mastermaxisvanillaplus"
+                )
+        );
+        KEY_BUILDING_SACK = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(
+                new net.minecraft.client.option.KeyBinding(
+                        "key.mastermaxisvanillaplus.building_sack",
+                        org.lwjgl.glfw.GLFW.GLFW_KEY_X,
+                        "category.mastermaxisvanillaplus"
+                )
+        );
 
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (KEY_OPEN_BACKPACK.wasPressed()) {
@@ -144,6 +180,35 @@ public class MASTERmaxisVanillaPlusClient implements ClientModInitializer {
             }
             while (KEY_PLACE_BACKPACK.wasPressed()) {
                 net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new net.mastermaxi.mastermaxisvanillaplus.network.PlaceBackpackC2SPayload());
+            }
+            while (KEY_POTION_BANDOLIER.wasPressed()) {
+                if (net.minecraft.client.gui.screen.Screen.hasShiftDown()) {
+                    net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new net.mastermaxi.mastermaxisvanillaplus.network.OpenPotionBandolierC2SPayload());
+                } else {
+                    net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new net.mastermaxi.mastermaxisvanillaplus.network.TogglePotionBandolierHotbarC2SPayload());
+                }
+            }
+            while (KEY_TOOL_POUCH.wasPressed()) {
+                if (net.minecraft.client.gui.screen.Screen.hasShiftDown()) {
+                    net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new net.mastermaxi.mastermaxisvanillaplus.network.OpenToolPouchC2SPayload());
+                } else {
+                    net.mastermaxi.mastermaxisvanillaplus.client.ToolPouchClientHandler.toggleOverlay();
+                }
+            }
+            while (KEY_BUILDING_SACK.wasPressed()) {
+                if (net.minecraft.client.gui.screen.Screen.hasShiftDown()) {
+                    net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new net.mastermaxi.mastermaxisvanillaplus.network.OpenBuildingSackC2SPayload());
+                } else {
+                    net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new net.mastermaxi.mastermaxisvanillaplus.network.ToggleBuildingSackC2SPayload());
+                }
+            }
+
+            if (net.mastermaxi.mastermaxisvanillaplus.client.ToolPouchClientHandler.isOverlayActive() && client.options != null) {
+                for (int i = 0; i < 6; i++) {
+                    while (client.options.hotbarKeys[i].wasPressed()) {
+                        net.mastermaxi.mastermaxisvanillaplus.client.ToolPouchClientHandler.setSelectedIndex(i);
+                    }
+                }
             }
         });
 
@@ -174,4 +239,7 @@ public class MASTERmaxisVanillaPlusClient implements ClientModInitializer {
 
     public static net.minecraft.client.option.KeyBinding KEY_OPEN_BACKPACK;
     public static net.minecraft.client.option.KeyBinding KEY_PLACE_BACKPACK;
+    public static net.minecraft.client.option.KeyBinding KEY_POTION_BANDOLIER;
+    public static net.minecraft.client.option.KeyBinding KEY_TOOL_POUCH;
+    public static net.minecraft.client.option.KeyBinding KEY_BUILDING_SACK;
 }

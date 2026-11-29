@@ -27,6 +27,14 @@ repositories {
 		name = "Terraformers"
 		url = "https://maven.terraformersmc.com/releases/"
 	}
+	maven {
+		name = "GeckoLib"
+		url = "https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/"
+		content {
+			includeGroupByRegex("software\\.bernie.*")
+			includeGroup("com.eliotlash.mclib")
+		}
+	}
 }
 
 fabricApi {
@@ -56,6 +64,9 @@ dependencies {
 
 	// Accessory API
 	modImplementation "io.wispforest:accessories-fabric:${project.accessories_version}"
+
+	// GeckoLib API
+	modImplementation "software.bernie.geckolib:geckolib-fabric-1.21.4:${project.geckolib_version}"
 
 	// LambDynamicLights API
 	modCompileOnly("dev.lambdaurora.lambdynamiclights:lambdynamiclights-api:4.1.3+1.21.4")
