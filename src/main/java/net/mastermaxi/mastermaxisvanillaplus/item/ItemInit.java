@@ -33,7 +33,7 @@ public class ItemInit {
 
     public static final Item BAOBAB_FRUIT = register("baobab_fruit", new Item.Settings().food(new FoodComponent(1, 0.4F, false)), Item::new);
 
-    public static final ConsumableComponent GUI_JUICE_CONSUMABLE = ConsumableComponents.drink()
+    private static final ConsumableComponent GUI_JUICE_CONSUMABLE = ConsumableComponents.drink()
             .consumeEffect(new ApplyEffectsConsumeEffect(new StatusEffectInstance(StatusEffects.SPEED, 15 * 20, 0)))
             .build();
     public static final Item GUI_JUICE = register("gui_juice", new Item.Settings().food(new FoodComponent(4, 4.0F, true), GUI_JUICE_CONSUMABLE).useRemainder(Items.GLASS_BOTTLE).maxCount(16), Item::new);
@@ -44,7 +44,7 @@ public class ItemInit {
 
     public static final Item TRUFFLE = register("truffle", new Item.Settings().food(new FoodComponent(2, 2.5F, false)), Item::new);
 
-    public static final ConsumableComponent TRUFFLE_PORKCHOP_CONSUMABLE = ConsumableComponents.food()
+    private static final ConsumableComponent TRUFFLE_PORKCHOP_CONSUMABLE = ConsumableComponents.food()
             .consumeEffect(new ApplyEffectsConsumeEffect(new StatusEffectInstance(StatusEffects.HASTE, 40 * 20, 0)))
             .build();
     public static final Item TRUFFLE_PORKCHOP = register("truffle_porkchop", new Item.Settings().food(new FoodComponent(10, 14.0F, true), TRUFFLE_PORKCHOP_CONSUMABLE), Item::new);

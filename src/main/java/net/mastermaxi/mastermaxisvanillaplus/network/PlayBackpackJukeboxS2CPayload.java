@@ -7,10 +7,9 @@ import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.codec.PacketCodecs;
 import net.minecraft.network.packet.CustomPayload;
 import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.util.Identifier;
 
 public record PlayBackpackJukeboxS2CPayload(int entityId, RegistryEntry<JukeboxSong> song) implements CustomPayload {
-    public static final Id<PlayBackpackJukeboxS2CPayload> ID = new Id<>(Identifier.of(MASTERmaxisVanillaPlus.MOD_ID, "play_backpack_jukebox"));
+    public static final Id<PlayBackpackJukeboxS2CPayload> ID = new Id<>(MASTERmaxisVanillaPlus.id("play_backpack_jukebox"));
     public static final PacketCodec<RegistryByteBuf, PlayBackpackJukeboxS2CPayload> PACKET_CODEC = PacketCodec.tuple(
             PacketCodecs.VAR_INT, PlayBackpackJukeboxS2CPayload::entityId,
             JukeboxSong.ENTRY_PACKET_CODEC, PlayBackpackJukeboxS2CPayload::song,

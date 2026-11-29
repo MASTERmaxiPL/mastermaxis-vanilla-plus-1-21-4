@@ -296,9 +296,6 @@ public class ModNetworking {
 
         player.getWorld().playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.ITEM_ARMOR_EQUIP_IRON.value(), SoundCategory.PLAYERS, 1.0F, 1.0F);
-        player.playerScreenHandler.syncState();
-        if (player.currentScreenHandler != null) {
-            player.currentScreenHandler.syncState();
-        }
+        net.mastermaxi.mastermaxisvanillaplus.item.ContainerItemHelper.syncPlayerScreenHandlers(player);
     }
 }

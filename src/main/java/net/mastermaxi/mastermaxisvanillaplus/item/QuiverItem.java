@@ -5,8 +5,6 @@ import io.wispforest.accessories.api.AccessoriesContainer;
 import io.wispforest.accessories.api.Accessory;
 import io.wispforest.accessories.api.AccessoryRegistry;
 import net.mastermaxi.mastermaxisvanillaplus.component.ModDataComponentTypes;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.ContainerComponent;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -52,8 +50,7 @@ public class QuiverItem extends Item implements Accessory {
                 world.playSound(null, player.getX(), player.getY(), player.getZ(),
                         SoundEvents.ITEM_ARMOR_EQUIP_LEATHER.value(), SoundCategory.PLAYERS, 1.0F, 1.0F);
                 if (player instanceof ServerPlayerEntity serverPlayer) {
-                    serverPlayer.playerScreenHandler.syncState();
-                    serverPlayer.currentScreenHandler.syncState();
+                    ContainerItemHelper.syncPlayerScreenHandlers(serverPlayer);
                 }
             }
             return ActionResult.SUCCESS.withNewHandStack(ItemStack.EMPTY);
@@ -72,16 +69,14 @@ public class QuiverItem extends Item implements Accessory {
                         current.isOf(Items.ELYTRA) ? SoundEvents.ITEM_ARMOR_EQUIP_ELYTRA.value() : SoundEvents.ITEM_ARMOR_EQUIP_LEATHER.value(),
                         SoundCategory.PLAYERS, 1.0F, 1.0F);
                 if (player instanceof ServerPlayerEntity serverPlayer) {
-                    serverPlayer.playerScreenHandler.syncState();
-                    serverPlayer.currentScreenHandler.syncState();
+                    ContainerItemHelper.syncPlayerScreenHandlers(serverPlayer);
                 }
-                return ActionResult.SUCCESS.withNewHandStack(old);
             } else {
-                old.remove(DataComponentTypes.CONTAINER);
+                ContainerItemHelper.clearStoredStacks(old);
                 old.remove(ModDataComponentTypes.QUIVER);
                 player.setStackInHand(hand, old);
-                return ActionResult.SUCCESS.withNewHandStack(old);
             }
+            return ActionResult.SUCCESS.withNewHandStack(old);
         }
 
         return ActionResult.PASS;
@@ -105,20 +100,7 @@ public class QuiverItem extends Item implements Accessory {
     }
 
     public void dropStoredArrows(World world, PlayerEntity player, double x, double y, double z, ItemStack quiverStack) {
-        if (world.isClient) return;
-        DefaultedList<ItemStack> list = getStoredArrows(quiverStack);
-        for (ItemStack stack : list) {
-            if (!stack.isEmpty()) {
-                ItemStack drop = stack.copy();
-                stack.setCount(0);
-                if (player != null) {
-                    player.dropItem(drop, true, false);
-                } else {
-                    net.minecraft.util.ItemScatterer.spawn(world, x, y, z, drop);
-                }
-            }
-        }
-        quiverStack.remove(DataComponentTypes.CONTAINER);
+        ContainerItemHelper.dropStoredStacks(world, player, x, y, z, quiverStack, SLOTS);
     }
 
     public static int getTotalArrows(ItemStack quiverStack) {

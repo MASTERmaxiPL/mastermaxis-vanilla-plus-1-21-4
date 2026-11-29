@@ -20,7 +20,7 @@ public class BowItemMixin {
     @Inject(method = "getProjectiles", at = @At("HEAD"), cancellable = true)
     private void restrictArrowsForVanillaBow(CallbackInfoReturnable<Predicate<ItemStack>> cir) {
         Object self = this;
-        if (self.getClass().getName().equals("net.minecraft.item.BowItem")) {
+        if (self.getClass() == BowItem.class) {
             cir.setReturnValue(net.mastermaxi.mastermaxisvanillaplus.item.PrismarineArrowRestItem.VANILLA_BOW_PROJECTILES);
         }
     }

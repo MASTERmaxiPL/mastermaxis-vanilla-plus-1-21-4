@@ -100,6 +100,7 @@ public class InGameHudMixin {
 
     @Unique
     private void renderToolPouchOverlay(DrawContext context) {
+        if (this.client.player == null) return;
         if (!net.mastermaxi.mastermaxisvanillaplus.client.ToolPouchClientHandler.isOverlayActive()) return;
 
         ItemStack toolPouchStack = net.mastermaxi.mastermaxisvanillaplus.item.ToolPouchItem.getEquippedToolPouch(this.client.player);
@@ -108,23 +109,7 @@ public class InGameHudMixin {
         net.minecraft.util.collection.DefaultedList<ItemStack> tools = net.mastermaxi.mastermaxisvanillaplus.item.ToolPouchItem.getStoredTools(toolPouchStack);
         int selectedIndex = net.mastermaxi.mastermaxisvanillaplus.client.ToolPouchClientHandler.getSelectedIndex();
 
-        int startX = (context.getScaledWindowWidth() - 122) / 2;
-        int y = context.getScaledWindowHeight() - 22 - 26;
-
-        context.drawTexture(RenderLayer::getGuiTextured, TOOL_POUCH_HOTBAR_TEXTURE, startX, y, 0.0F, 0.0F, 122, 22, 122, 22);
-
-        int selX = startX + selectedIndex * 20 - 1;
-        context.drawGuiTexture(RenderLayer::getGuiTextured, HOTBAR_SELECTION_SPRITE, selX, y - 1, 24, 23);
-
-        for (int i = 0; i < 6; i++) {
-            ItemStack tool = tools.get(i);
-            if (!tool.isEmpty()) {
-                int itemX = startX + 3 + i * 20;
-                int itemY = y + 3;
-                context.drawItem(tool, itemX, itemY);
-                context.drawStackOverlay(this.client.textRenderer, tool, itemX, itemY);
-            }
-        }
+        int y = renderBeltHotbarOverlay(context, TOOL_POUCH_HOTBAR_TEXTURE, tools, net.mastermaxi.mastermaxisvanillaplus.item.ToolPouchItem.SLOTS, selectedIndex);
 
         ItemStack selectedTool = tools.get(selectedIndex);
         if (!selectedTool.isEmpty()) {
@@ -149,40 +134,47 @@ public class InGameHudMixin {
         if (!state.active()) return;
 
         net.minecraft.util.collection.DefaultedList<ItemStack> blocks = net.mastermaxi.mastermaxisvanillaplus.item.BuildingSackItem.getStoredBlocks(sackStack);
+        renderBeltHotbarOverlay(context, BUILDING_SACK_HOTBAR_TEXTURE, blocks, net.mastermaxi.mastermaxisvanillaplus.item.BuildingSackItem.SLOTS, -1);
+    }
 
+    @Unique
+    private int renderBeltHotbarOverlay(DrawContext context, Identifier texture, net.minecraft.util.collection.DefaultedList<ItemStack> items, int slots, int selectedIndex) {
         int startX = (context.getScaledWindowWidth() - 122) / 2;
         int y = context.getScaledWindowHeight() - 22 - 26;
 
-        context.drawTexture(RenderLayer::getGuiTextured, BUILDING_SACK_HOTBAR_TEXTURE, startX, y, 0.0F, 0.0F, 122, 22, 122, 22);
+        context.drawTexture(RenderLayer::getGuiTextured, texture, startX, y, 0.0F, 0.0F, 122, 22, 122, 22);
 
-        for (int i = 0; i < 6; i++) {
-            ItemStack block = blocks.get(i);
-            if (!block.isEmpty()) {
+        if (selectedIndex >= 0 && selectedIndex < slots) {
+            int selX = startX + selectedIndex * 20 - 1;
+            context.drawGuiTexture(RenderLayer::getGuiTextured, HOTBAR_SELECTION_SPRITE, selX, y - 1, 24, 23);
+        }
+
+        for (int i = 0; i < slots; i++) {
+            ItemStack item = items.get(i);
+            if (!item.isEmpty()) {
                 int itemX = startX + 3 + i * 20;
                 int itemY = y + 3;
-                context.drawItem(block, itemX, itemY);
-                context.drawStackOverlay(this.client.textRenderer, block, itemX, itemY);
+                context.drawItem(item, itemX, itemY);
+                context.drawStackOverlay(this.client.textRenderer, item, itemX, itemY);
             }
         }
+        return y;
     }
 
     @Unique
     private void renderViewfinderScopeOverlay(DrawContext context, float scale) {
-        float f = (float)Math.min(context.getScaledWindowWidth(), context.getScaledWindowHeight());
-        float h = Math.min((float)context.getScaledWindowWidth() / f, (float)context.getScaledWindowHeight() / f) * scale;
-        int i = MathHelper.floor(f * h);
-        int j = MathHelper.floor(f * h);
-        int k = (context.getScaledWindowWidth() - i) / 2;
-        int l = (context.getScaledWindowHeight() - j) / 2;
-        int m = k + i;
-        int n = l + j;
+        int size = MathHelper.floor((float) Math.min(context.getScaledWindowWidth(), context.getScaledWindowHeight()) * scale);
+        int left = (context.getScaledWindowWidth() - size) / 2;
+        int top = (context.getScaledWindowHeight() - size) / 2;
+        int right = left + size;
+        int bottom = top + size;
 
-        context.drawTexture(RenderLayer::getGuiTextured, VIEWFINDER_SCOPE, k, l, 0.0F, 0.0F, i, j, i, j);
+        context.drawTexture(RenderLayer::getGuiTextured, VIEWFINDER_SCOPE, left, top, 0.0F, 0.0F, size, size, size, size);
 
-        context.fill(RenderLayer.getGuiOverlay(), 0, n, context.getScaledWindowWidth(), context.getScaledWindowHeight(), -90, -16777216);
-        context.fill(RenderLayer.getGuiOverlay(), 0, 0, context.getScaledWindowWidth(), l, -90, -16777216);
-        context.fill(RenderLayer.getGuiOverlay(), 0, l, k, n, -90, -16777216);
-        context.fill(RenderLayer.getGuiOverlay(), m, l, context.getScaledWindowWidth(), n, -90, -16777216);
+        context.fill(RenderLayer.getGuiOverlay(), 0, bottom, context.getScaledWindowWidth(), context.getScaledWindowHeight(), -90, -16777216);
+        context.fill(RenderLayer.getGuiOverlay(), 0, 0, context.getScaledWindowWidth(), top, -90, -16777216);
+        context.fill(RenderLayer.getGuiOverlay(), 0, top, left, bottom, -90, -16777216);
+        context.fill(RenderLayer.getGuiOverlay(), right, top, context.getScaledWindowWidth(), bottom, -90, -16777216);
     }
 
     @Inject(method = "renderMountJumpBar", at = @At("HEAD"), cancellable = true)

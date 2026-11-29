@@ -25,7 +25,6 @@ public class MASTERmaxisVanillaPlusClient implements ClientModInitializer {
     @Override
     @SuppressWarnings("resource")
     public void onInitializeClient() {
-        System.out.println("Registering Renderers");
         BlockRenderLayerMap.INSTANCE.putBlock(Blocks.MUDSTONE_DOOR, RenderLayer.getCutout());
         BlockRenderLayerMap.INSTANCE.putBlock(Blocks.BAOBAB_DOOR, RenderLayer.getCutout());
         BlockRenderLayerMap.INSTANCE.putBlock(Blocks.BAOBAB_SAPLING, RenderLayer.getCutout());
@@ -44,7 +43,6 @@ public class MASTERmaxisVanillaPlusClient implements ClientModInitializer {
         );
 
         EntityRendererRegistry.register(EntityInit.MUD_BALL, FlyingItemEntityRenderer::new);
-        System.out.println("Mud Ball renderer registered!");
 
         EntityRendererRegistry.register(EntityInit.OSTRICH_EGG, FlyingItemEntityRenderer::new);
 
@@ -58,16 +56,13 @@ public class MASTERmaxisVanillaPlusClient implements ClientModInitializer {
         EntityRendererRegistry.register(EntityInit.PRISMARINE_HEAVY_ARROW, net.mastermaxi.mastermaxisvanillaplus.entity.client.PrismarineArrowEntityRenderer::new);
 
         FluidRenderHandlerRegistry.INSTANCE.register(FluidInit.MUD_WATER_STILL, FluidInit.MUD_WATER_FLOWING, SimpleFluidRenderHandler.coloredWater(0x5C3A1E));
-        System.out.println("Mud Water renderer registered!");
 
         EntityModelLayerRegistry.registerModelLayer(OstrichEntityModel.OSTRICH, OstrichEntityModel::getTexturedModelData);
         EntityModelLayerRegistry.registerModelLayer(BabyOstrichEntityModel.BABY_OSTRICH, BabyOstrichEntityModel::getTexturedModelData);
         EntityModelLayerRegistry.registerModelLayer(PigMuddedTopEntityModel.LAYER_LOCATION, PigMuddedTopEntityModel::getTexturedModelData);
         EntityRendererRegistry.register(EntityInit.OSTRICH, OstrichEntityRenderer::new);
-        System.out.println("Ostrich renderer registered!");
 
         BlockRenderLayerMap.INSTANCE.putFluids(RenderLayer.getTranslucent(), FluidInit.MUD_WATER_STILL, FluidInit.MUD_WATER_FLOWING);
-        System.out.println("Mud Water BlockRenderLayerMap renderer registered!");
 
         net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry.BLOCK.register(
                 (state, world, pos, tintIndex) -> world != null && pos != null ? BiomeColors.getFoliageColor(world, pos) : FoliageColors.DEFAULT,
@@ -204,7 +199,7 @@ public class MASTERmaxisVanillaPlusClient implements ClientModInitializer {
             }
 
             if (net.mastermaxi.mastermaxisvanillaplus.client.ToolPouchClientHandler.isOverlayActive() && client.options != null) {
-                for (int i = 0; i < 6; i++) {
+                for (int i = 0; i < net.mastermaxi.mastermaxisvanillaplus.item.ToolPouchItem.SLOTS; i++) {
                     while (client.options.hotbarKeys[i].wasPressed()) {
                         net.mastermaxi.mastermaxisvanillaplus.client.ToolPouchClientHandler.setSelectedIndex(i);
                     }

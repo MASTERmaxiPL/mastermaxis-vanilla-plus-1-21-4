@@ -2,7 +2,10 @@ package net.mastermaxi.mastermaxisvanillaplus.screen;
 
 import io.wispforest.accessories.api.AccessoriesCapability;
 import io.wispforest.accessories.api.AccessoriesContainer;
+import net.mastermaxi.mastermaxisvanillaplus.entity.custom.BackpackEntity;
+import net.mastermaxi.mastermaxisvanillaplus.item.BoltItem;
 import net.mastermaxi.mastermaxisvanillaplus.item.QuiverItem;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.inventory.SimpleInventory;
@@ -13,6 +16,9 @@ import net.minecraft.screen.slot.Slot;
 import net.minecraft.util.collection.DefaultedList;
 
 public class QuiverScreenHandler extends ScreenHandler {
+
+    private static final int[] QUIVER_SLOT_X = {49, 69, 89, 109};
+    private static final int PLAYER_INV_SLOTS = 36;
 
     private final ItemStack quiverStack;
     private final SimpleInventory quiverInventory;
@@ -45,46 +51,22 @@ public class QuiverScreenHandler extends ScreenHandler {
         this.quiverInventory = new SimpleInventory(QuiverItem.SLOTS);
         if (!this.quiverStack.isEmpty()) {
             DefaultedList<ItemStack> arrows = QuiverItem.getStoredArrows(this.quiverStack);
-            for (int i = 0; i < arrows.size(); i++) {
+            for (int i = 0; i < arrows.size() && i < QuiverItem.SLOTS; i++) {
                 this.quiverInventory.setStack(i, arrows.get(i));
             }
         }
 
-        this.quiverInventory.addListener(inv -> {
-            if (!this.quiverStack.isEmpty()) {
-                DefaultedList<ItemStack> arrows = DefaultedList.ofSize(QuiverItem.SLOTS, ItemStack.EMPTY);
-                for (int i = 0; i < QuiverItem.SLOTS; i++) {
-                    arrows.set(i, this.quiverInventory.getStack(i));
-                }
-                QuiverItem.setStoredArrows(this.quiverStack, arrows);
+        this.quiverInventory.addListener(inv -> saveQuiverContents(playerInventory.player));
 
-                AccessoriesCapability cap = AccessoriesCapability.get(playerInventory.player);
-                if (cap != null) {
-                    AccessoriesContainer back = cap.getContainers().get("back");
-                    if (back != null) back.markChanged();
-                }
-
-                if (this.entityId >= 0) {
-                    net.minecraft.entity.Entity e = playerInventory.player.getWorld().getEntityById(this.entityId);
-                    if (e instanceof net.mastermaxi.mastermaxisvanillaplus.entity.custom.BackpackEntity bEntity) {
-                        bEntity.setBackpackStack(this.quiverStack);
-                    }
-                }
-            }
-        });
-
-        // Add 4 arrow slots (shifted 1px left to x={49, 69, 89, 109}, 1px down to y=4)
-        int[] slotX = {49, 69, 89, 109};
-        for (int i = 0; i < 4; i++) {
-            this.addSlot(new Slot(this.quiverInventory, i, slotX[i], 4) {
+        for (int i = 0; i < QuiverItem.SLOTS; i++) {
+            this.addSlot(new Slot(this.quiverInventory, i, QUIVER_SLOT_X[i], 4) {
                 @Override
-                public boolean canInsert(ItemStack stack) {
-                    return isArrowOrBolt(stack);
+                public boolean canInsert(ItemStack itemStack) {
+                    return isArrowOrBolt(itemStack);
                 }
             });
         }
 
-        // Add Player Inventory
         int playerInvY = 29;
         for (int r = 0; r < 3; r++) {
             for (int c = 0; c < 9; c++) {
@@ -97,15 +79,38 @@ public class QuiverScreenHandler extends ScreenHandler {
         }
     }
 
+    private void saveQuiverContents(PlayerEntity player) {
+        if (player.getWorld().isClient || this.quiverStack.isEmpty()) return;
+
+        DefaultedList<ItemStack> arrows = DefaultedList.ofSize(QuiverItem.SLOTS, ItemStack.EMPTY);
+        for (int i = 0; i < QuiverItem.SLOTS; i++) {
+            arrows.set(i, this.quiverInventory.getStack(i));
+        }
+        QuiverItem.setStoredArrows(this.quiverStack, arrows);
+
+        AccessoriesCapability cap = AccessoriesCapability.get(player);
+        if (cap != null) {
+            AccessoriesContainer back = cap.getContainers().get("back");
+            if (back != null) back.markChanged();
+        }
+
+        if (this.entityId >= 0) {
+            Entity e = player.getWorld().getEntityById(this.entityId);
+            if (e instanceof BackpackEntity bEntity) {
+                bEntity.setBackpackStack(this.quiverStack);
+            }
+        }
+    }
+
     private static boolean isArrowOrBolt(ItemStack stack) {
-        return stack.isIn(ItemTags.ARROWS) || stack.getItem() instanceof net.mastermaxi.mastermaxisvanillaplus.item.BoltItem;
+        return stack.isIn(ItemTags.ARROWS) || stack.getItem() instanceof BoltItem;
     }
 
     @Override
     public boolean canUse(PlayerEntity player) {
         if (this.entityId >= 0) {
-            net.minecraft.entity.Entity e = player.getWorld().getEntityById(this.entityId);
-            return e instanceof net.mastermaxi.mastermaxisvanillaplus.entity.custom.BackpackEntity && e.isAlive() && e.squaredDistanceTo(player) <= 64.0;
+            Entity e = player.getWorld().getEntityById(this.entityId);
+            return e instanceof BackpackEntity && e.isAlive() && e.squaredDistanceTo(player) <= 64.0;
         }
         return true;
     }
@@ -119,15 +124,13 @@ public class QuiverScreenHandler extends ScreenHandler {
             ItemStack originalStack = slot.getStack();
             newStack = originalStack.copy();
 
-            if (slotIndex < 4) {
-                // Moving from Quiver to Player Inventory
-                if (!this.insertItem(originalStack, 4, 40, true)) {
+            if (slotIndex < QuiverItem.SLOTS) {
+                if (!this.insertItem(originalStack, QuiverItem.SLOTS, QuiverItem.SLOTS + PLAYER_INV_SLOTS, true)) {
                     return ItemStack.EMPTY;
                 }
             } else {
-                // Moving from Player Inventory to Quiver
                 if (isArrowOrBolt(originalStack)) {
-                    if (!this.insertItem(originalStack, 0, 4, false)) {
+                    if (!this.insertItem(originalStack, 0, QuiverItem.SLOTS, false)) {
                         return ItemStack.EMPTY;
                     }
                 } else {
@@ -154,28 +157,6 @@ public class QuiverScreenHandler extends ScreenHandler {
     @Override
     public void onClosed(PlayerEntity player) {
         super.onClosed(player);
-
-        if (player.getWorld().isClient) return;
-
-        if (!this.quiverStack.isEmpty()) {
-            DefaultedList<ItemStack> arrows = DefaultedList.ofSize(QuiverItem.SLOTS, ItemStack.EMPTY);
-            for (int i = 0; i < QuiverItem.SLOTS; i++) {
-                arrows.set(i, this.quiverInventory.getStack(i));
-            }
-            QuiverItem.setStoredArrows(this.quiverStack, arrows);
-
-            AccessoriesCapability cap = AccessoriesCapability.get(player);
-            if (cap != null) {
-                AccessoriesContainer back = cap.getContainers().get("back");
-                if (back != null) back.markChanged();
-            }
-
-            if (this.entityId >= 0) {
-                net.minecraft.entity.Entity e = player.getWorld().getEntityById(this.entityId);
-                if (e instanceof net.mastermaxi.mastermaxisvanillaplus.entity.custom.BackpackEntity bEntity) {
-                    bEntity.setBackpackStack(this.quiverStack);
-                }
-            }
-        }
+        saveQuiverContents(player);
     }
 }

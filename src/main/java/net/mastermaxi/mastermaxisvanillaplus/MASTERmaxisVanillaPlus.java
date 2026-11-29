@@ -102,7 +102,6 @@ public class MASTERmaxisVanillaPlus implements ModInitializer {
 			return false;
 		});
 
-		LOGGER.info("Hello Fabric world!");
 		io.wispforest.accessories.api.AccessoryRegistry.register(net.minecraft.item.Items.ELYTRA, new io.wispforest.accessories.api.Accessory() {
 			@Override
 			public boolean canEquipFromUse(net.minecraft.item.ItemStack stack) {

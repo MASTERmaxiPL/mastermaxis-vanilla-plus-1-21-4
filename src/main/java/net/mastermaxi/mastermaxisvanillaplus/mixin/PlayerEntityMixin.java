@@ -98,15 +98,8 @@ public abstract class PlayerEntityMixin {
         PlayerEntity player = (PlayerEntity) (Object) this;
         if (player.getWorld().isClient) return;
 
-        if (stack.getItem() instanceof net.mastermaxi.mastermaxisvanillaplus.item.PotionBandolierItem bandolierItem) {
-            bandolierItem.dropStoredPotions(player.getWorld(), player, stack);
-            stack.remove(net.minecraft.component.DataComponentTypes.CONTAINER);
-        } else if (stack.getItem() instanceof net.mastermaxi.mastermaxisvanillaplus.item.ToolPouchItem toolPouchItem) {
-            toolPouchItem.dropStoredTools(player.getWorld(), player, stack);
-            stack.remove(net.minecraft.component.DataComponentTypes.CONTAINER);
-        } else if (stack.getItem() instanceof net.mastermaxi.mastermaxisvanillaplus.item.BuildingSackItem sackItem) {
-            sackItem.dropStoredBlocks(player.getWorld(), player, stack);
-            stack.remove(net.minecraft.component.DataComponentTypes.CONTAINER);
+        if (stack.getItem() instanceof net.mastermaxi.mastermaxisvanillaplus.item.BeltStorageItem beltItem) {
+            beltItem.dropStoredItems(player.getWorld(), player, stack);
         }
     }
 }

@@ -5,22 +5,19 @@ import io.wispforest.accessories.api.AccessoriesContainer;
 import io.wispforest.accessories.api.Accessory;
 import io.wispforest.accessories.api.AccessoryRegistry;
 import io.wispforest.accessories.api.slot.SlotReference;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.ContainerComponent;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.PotionItem;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
-import net.minecraft.util.ItemScatterer;
 import net.minecraft.util.collection.DefaultedList;
 import net.minecraft.world.World;
 
-public class PotionBandolierItem extends Item implements Accessory {
+public class PotionBandolierItem extends Item implements Accessory, BeltStorageItem {
 
     public static final int SLOTS = 6;
     public static final int MAX_POTION_STACK = 3;
@@ -49,55 +46,13 @@ public class PotionBandolierItem extends Item implements Accessory {
     }
 
     @Override
+    public SoundEvent getEquipSound() {
+        return SoundEvents.ITEM_ARMOR_EQUIP_LEATHER.value();
+    }
+
+    @Override
     public ActionResult use(World world, PlayerEntity player, Hand hand) {
-        ItemStack held = player.getStackInHand(hand);
-        AccessoriesCapability capability = AccessoriesCapability.get(player);
-        if (capability == null) return ActionResult.PASS;
-
-        AccessoriesContainer belt = capability.getContainers().get("belt");
-        if (belt == null) return ActionResult.PASS;
-
-        ItemStack current = belt.getAccessories().getStack(0);
-
-        if (current.isEmpty()) {
-            player.setStackInHand(hand, ItemStack.EMPTY);
-            belt.getAccessories().setStack(0, held.copy());
-            belt.markChanged();
-            if (!world.isClient) {
-                world.playSound(null, player.getX(), player.getY(), player.getZ(),
-                        SoundEvents.ITEM_ARMOR_EQUIP_LEATHER.value(), SoundCategory.PLAYERS, 1.0F, 1.0F);
-                if (player instanceof ServerPlayerEntity serverPlayer) {
-                    serverPlayer.playerScreenHandler.syncState();
-                    serverPlayer.currentScreenHandler.syncState();
-                }
-            }
-            return ActionResult.SUCCESS.withNewHandStack(ItemStack.EMPTY);
-        } else {
-            ItemStack old = current.copy();
-            belt.getAccessories().setStack(0, held.copy());
-            belt.markChanged();
-            if (!world.isClient) {
-                if (old.getItem() instanceof PotionBandolierItem oldBandolier) {
-                    oldBandolier.dropStoredPotions(world, player, old);
-                } else if (old.getItem() instanceof ToolPouchItem oldToolPouch) {
-                    oldToolPouch.dropStoredTools(world, player, old);
-                } else if (old.getItem() instanceof BuildingSackItem oldSack) {
-                    oldSack.dropStoredBlocks(world, player, old);
-                }
-                player.setStackInHand(hand, old);
-                world.playSound(null, player.getX(), player.getY(), player.getZ(),
-                        SoundEvents.ITEM_ARMOR_EQUIP_LEATHER.value(), SoundCategory.PLAYERS, 1.0F, 1.0F);
-                if (player instanceof ServerPlayerEntity serverPlayer) {
-                    serverPlayer.playerScreenHandler.syncState();
-                    serverPlayer.currentScreenHandler.syncState();
-                }
-                return ActionResult.SUCCESS.withNewHandStack(old);
-            } else {
-                old.remove(DataComponentTypes.CONTAINER);
-                player.setStackInHand(hand, old);
-                return ActionResult.SUCCESS.withNewHandStack(old);
-            }
-        }
+        return ContainerItemHelper.equipOrSwapBeltItem(world, player, hand, getEquipSound());
     }
 
     @Override
@@ -117,26 +72,17 @@ public class PotionBandolierItem extends Item implements Accessory {
         ContainerItemHelper.setStoredStacks(stack, potions);
     }
 
+    @Override
+    public void dropStoredItems(World world, PlayerEntity player, ItemStack stack) {
+        dropStoredPotions(world, player, stack);
+    }
+
     public void dropStoredPotions(World world, PlayerEntity player, ItemStack bandolierStack) {
         dropStoredPotions(world, player, player != null ? player.getX() : 0.0, player != null ? player.getY() : 0.0, player != null ? player.getZ() : 0.0, bandolierStack);
     }
 
     public void dropStoredPotions(World world, PlayerEntity player, double x, double y, double z, ItemStack bandolierStack) {
-        if (world.isClient) return;
-
-        DefaultedList<ItemStack> potions = getStoredPotions(bandolierStack);
-        for (ItemStack potion : potions) {
-            if (!potion.isEmpty()) {
-                ItemStack drop = potion.copy();
-                potion.setCount(0);
-                if (player != null) {
-                    player.dropItem(drop, true, false);
-                } else {
-                    ItemScatterer.spawn(world, x, y, z, drop);
-                }
-            }
-        }
-        bandolierStack.remove(DataComponentTypes.CONTAINER);
+        ContainerItemHelper.dropStoredStacks(world, player, x, y, z, bandolierStack, SLOTS);
     }
 
     @Override

@@ -24,7 +24,7 @@ public abstract class LivingEntityMixin extends Entity {
     }
 
     @ModifyVariable(method = "travelInFluid", at = @At("HEAD"), argsOnly = true)
-    private Vec3d modifyMudWaterMovementInput(Vec3d movementInput) {
+    private Vec3d mastermaxisvanillaplus$modifyMudWaterMovementInput(Vec3d movementInput) {
         if (mastermaxisvanillaplus$isInMudWater()) {
             return movementInput.multiply(0.8, 0.85, 0.8);
         }
@@ -32,7 +32,7 @@ public abstract class LivingEntityMixin extends Entity {
     }
 
     @Inject(method = "travelInFluid", at = @At("TAIL"))
-    private void modifyMudWaterVelocity(Vec3d movementInput, CallbackInfo ci) {
+    private void mastermaxisvanillaplus$modifyMudWaterVelocity(Vec3d movementInput, CallbackInfo ci) {
         if (mastermaxisvanillaplus$isInMudWater()) {
             Vec3d vel = this.getVelocity();
             this.setVelocity(vel.x * 0.96, vel.y * 0.98, vel.z * 0.96);
