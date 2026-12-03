@@ -4,18 +4,67 @@ import io.wispforest.accessories.api.AccessoriesCapability;
 import io.wispforest.accessories.api.AccessoriesContainer;
 import net.mastermaxi.mastermaxisvanillaplus.component.ModDataComponentTypes;
 import net.mastermaxi.mastermaxisvanillaplus.component.PotionBandolierState;
-import net.minecraft.component.type.ContainerComponent;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.network.packet.s2c.play.UpdateSelectedSlotS2CPacket;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.collection.DefaultedList;
 import net.minecraft.util.math.MathHelper;
+
+import java.util.function.Predicate;
+import java.util.function.ToIntFunction;
 
 public class PotionBandolierHelper {
 
-    public static void togglePotionHotbar(ServerPlayerEntity player) {
+    public static Predicate<PlayerEntity> clientActiveProvider;
+    public static ToIntFunction<PlayerEntity> clientSlotProvider;
+
+    public static boolean isBandolierActive(PlayerEntity player) {
+        if (player == null) return false;
+        if (player.getWorld().isClient && clientActiveProvider != null) {
+            return clientActiveProvider.test(player);
+        }
+        ItemStack bandolierStack = PotionBandolierItem.getEquippedBandolier(player);
+        if (bandolierStack.isEmpty()) return false;
+        return bandolierStack.getOrDefault(ModDataComponentTypes.POTION_BANDOLIER_STATE, PotionBandolierState.DEFAULT).active();
+    }
+
+    public static int getSelectedBandolierSlot(PlayerEntity player, ItemStack bandolierStack) {
+        if (player != null && player.getWorld().isClient && clientSlotProvider != null) {
+            return MathHelper.clamp(clientSlotProvider.applyAsInt(player), 0, PotionBandolierItem.SLOTS - 1);
+        }
+        PotionBandolierState state = bandolierStack.getOrDefault(ModDataComponentTypes.POTION_BANDOLIER_STATE, PotionBandolierState.DEFAULT);
+        return MathHelper.clamp(state.lastPotionSlot(), 0, PotionBandolierItem.SLOTS - 1);
+    }
+
+    public static void setBandolierActive(ServerPlayerEntity player, boolean active, int slotIndex) {
+        AccessoriesCapability cap = AccessoriesCapability.get(player);
+        if (cap == null) return;
+        AccessoriesContainer belt = cap.getContainers().get("belt");
+        if (belt == null) return;
+        ItemStack bandolierStack = belt.getAccessories().getStack(0);
+        if (!(bandolierStack.getItem() instanceof PotionBandolierItem)) return;
+
+        int clampedSlot = MathHelper.clamp(slotIndex, 0, PotionBandolierItem.SLOTS - 1);
+        PotionBandolierState prevState = bandolierStack.getOrDefault(ModDataComponentTypes.POTION_BANDOLIER_STATE, PotionBandolierState.DEFAULT);
+
+        if (prevState.active() && !active && player.isUsingItem()) {
+            player.stopUsingItem();
+        }
+
+        bandolierStack.remove(ModDataComponentTypes.SAVED_HOTBAR);
+        bandolierStack.set(ModDataComponentTypes.POTION_BANDOLIER_STATE, new PotionBandolierState(active, clampedSlot, 0));
+        belt.markChanged();
+        ContainerItemHelper.syncPlayerScreenHandlers(player);
+
+        if (prevState.active() != active) {
+            player.getWorld().playSound(null, player.getX(), player.getY(), player.getZ(),
+                    SoundEvents.ITEM_ARMOR_EQUIP_LEATHER.value(), SoundCategory.PLAYERS, 0.7F, active ? 1.2F : 0.9F);
+        }
+    }
+
+    public static void saveSelectedSlot(ServerPlayerEntity player, int slotIndex) {
+        int clamped = MathHelper.clamp(slotIndex, 0, PotionBandolierItem.SLOTS - 1);
         AccessoriesCapability cap = AccessoriesCapability.get(player);
         if (cap == null) return;
         AccessoriesContainer belt = cap.getContainers().get("belt");
@@ -24,135 +73,22 @@ public class PotionBandolierHelper {
         if (!(bandolierStack.getItem() instanceof PotionBandolierItem)) return;
 
         PotionBandolierState state = bandolierStack.getOrDefault(ModDataComponentTypes.POTION_BANDOLIER_STATE, PotionBandolierState.DEFAULT);
-
-        if (!state.active()) {
-            // Activate Potion Hotbar
-            DefaultedList<ItemStack> savedHotbar = DefaultedList.ofSize(9, ItemStack.EMPTY);
-            for (int i = 0; i < 9; i++) {
-                savedHotbar.set(i, player.getInventory().getStack(i).copy());
-            }
-
-            int savedNormalSlot = player.getInventory().selectedSlot;
-            DefaultedList<ItemStack> potions = PotionBandolierItem.getStoredPotions(bandolierStack);
-
-            for (int i = 0; i < PotionBandolierItem.SLOTS; i++) {
-                player.getInventory().setStack(i, potions.get(i).copy());
-            }
-            for (int i = PotionBandolierItem.SLOTS; i < 9; i++) {
-                player.getInventory().setStack(i, ItemStack.EMPTY);
-            }
-
-            int targetSlot = MathHelper.clamp(state.lastPotionSlot(), 0, PotionBandolierItem.SLOTS - 1);
-            player.getInventory().selectedSlot = targetSlot;
-
-            bandolierStack.set(ModDataComponentTypes.SAVED_HOTBAR, ContainerComponent.fromStacks(savedHotbar));
-            bandolierStack.set(ModDataComponentTypes.POTION_BANDOLIER_STATE, new PotionBandolierState(true, targetSlot, savedNormalSlot));
-            belt.markChanged();
-
-            player.networkHandler.sendPacket(new UpdateSelectedSlotS2CPacket(targetSlot));
-            ContainerItemHelper.syncPlayerScreenHandlers(player);
-
-            player.getWorld().playSound(null, player.getX(), player.getY(), player.getZ(),
-                    SoundEvents.ITEM_ARMOR_EQUIP_LEATHER.value(), SoundCategory.PLAYERS, 0.8F, 1.2F);
-        } else {
-            // Deactivate Potion Hotbar and restore normal hotbar
-            deactivatePotionHotbar(player, bandolierStack, belt);
-        }
-    }
-
-    public static void deactivatePotionHotbar(ServerPlayerEntity player, ItemStack bandolierStack, AccessoriesContainer belt) {
-        PotionBandolierState state = bandolierStack.getOrDefault(ModDataComponentTypes.POTION_BANDOLIER_STATE, PotionBandolierState.DEFAULT);
-        if (!state.active()) return;
-
-        int currentPotionSlot = MathHelper.clamp(player.getInventory().selectedSlot, 0, PotionBandolierItem.SLOTS - 1);
-        DefaultedList<ItemStack> bandolierPotions = DefaultedList.ofSize(PotionBandolierItem.SLOTS, ItemStack.EMPTY);
-        DefaultedList<ItemStack> extraItems = DefaultedList.ofSize(9, ItemStack.EMPTY);
-
-        for (int i = 0; i < 9; i++) {
-            ItemStack stack = player.getInventory().getStack(i);
-            if (i < PotionBandolierItem.SLOTS && PotionBandolierItem.isPotion(stack)) {
-                bandolierPotions.set(i, stack.copy());
-            } else if (!stack.isEmpty()) {
-                extraItems.set(i, stack.copy());
-            }
-        }
-
-        PotionBandolierItem.setStoredPotions(bandolierStack, bandolierPotions);
-
-        int normalSlot = restoreSavedHotbar(player, bandolierStack, state.savedNormalSlot());
-        for (int i = 0; i < 9; i++) {
-            ItemStack extra = extraItems.get(i);
-            if (!extra.isEmpty() && !player.getInventory().insertStack(extra)) {
-                player.dropItem(extra, false);
-            }
+        if (state.lastPotionSlot() != clamped && player.isUsingItem()) {
+            player.stopUsingItem();
         }
 
         bandolierStack.remove(ModDataComponentTypes.SAVED_HOTBAR);
-        bandolierStack.set(ModDataComponentTypes.POTION_BANDOLIER_STATE, new PotionBandolierState(false, currentPotionSlot, normalSlot));
-        if (belt != null) {
-            belt.markChanged();
-        }
-
+        bandolierStack.set(ModDataComponentTypes.POTION_BANDOLIER_STATE, new PotionBandolierState(state.active(), clamped, 0));
+        belt.markChanged();
         ContainerItemHelper.syncPlayerScreenHandlers(player);
-
-        player.getWorld().playSound(null, player.getX(), player.getY(), player.getZ(),
-                SoundEvents.ITEM_ARMOR_EQUIP_LEATHER.value(), SoundCategory.PLAYERS, 0.8F, 1.0F);
-    }
-
-    public static void ensureNormalHotbar(ServerPlayerEntity player, ItemStack bandolierStack) {
-        if (bandolierStack.isEmpty() || !(bandolierStack.getItem() instanceof PotionBandolierItem)) return;
-        PotionBandolierState state = bandolierStack.getOrDefault(ModDataComponentTypes.POTION_BANDOLIER_STATE, PotionBandolierState.DEFAULT);
-        if (state.active()) {
-            AccessoriesCapability cap = AccessoriesCapability.get(player);
-            AccessoriesContainer belt = cap != null ? cap.getContainers().get("belt") : null;
-            deactivatePotionHotbar(player, bandolierStack, belt);
-        }
     }
 
     public static void handleUnequip(ServerPlayerEntity player, ItemStack bandolierStack) {
         if (bandolierStack.isEmpty() || !(bandolierStack.getItem() instanceof PotionBandolierItem bandolierItem)) return;
 
-        PotionBandolierState state = bandolierStack.getOrDefault(ModDataComponentTypes.POTION_BANDOLIER_STATE, PotionBandolierState.DEFAULT);
-        if (state.active()) {
-            DefaultedList<ItemStack> activeHotbar = DefaultedList.ofSize(9, ItemStack.EMPTY);
-            for (int i = 0; i < 9; i++) {
-                activeHotbar.set(i, player.getInventory().getStack(i).copy());
-            }
-
-            restoreSavedHotbar(player, bandolierStack, state.savedNormalSlot());
-
-            for (int i = 0; i < 9; i++) {
-                ItemStack stack = activeHotbar.get(i);
-                if (stack.isEmpty()) continue;
-                if (i < PotionBandolierItem.SLOTS && PotionBandolierItem.isPotion(stack)) {
-                    player.dropItem(stack, true, false);
-                } else if (!player.getInventory().insertStack(stack)) {
-                    player.dropItem(stack, true, false);
-                }
-            }
-
-            ContainerItemHelper.syncPlayerScreenHandlers(player);
-
-            bandolierStack.remove(ModDataComponentTypes.SAVED_HOTBAR);
-            bandolierStack.set(ModDataComponentTypes.POTION_BANDOLIER_STATE, PotionBandolierState.DEFAULT);
-            ContainerItemHelper.clearStoredStacks(bandolierStack);
-        } else {
-            bandolierItem.dropStoredPotions(player.getWorld(), player, bandolierStack);
+        if (player.isUsingItem()) {
+            player.stopUsingItem();
         }
-    }
-
-    private static int restoreSavedHotbar(ServerPlayerEntity player, ItemStack bandolierStack, int savedNormalSlot) {
-        ContainerComponent savedComp = bandolierStack.getOrDefault(ModDataComponentTypes.SAVED_HOTBAR, ContainerComponent.DEFAULT);
-        DefaultedList<ItemStack> savedList = DefaultedList.ofSize(9, ItemStack.EMPTY);
-        savedComp.copyTo(savedList);
-
-        for (int i = 0; i < 9; i++) {
-            player.getInventory().setStack(i, savedList.get(i).copy());
-        }
-
-        int normalSlot = MathHelper.clamp(savedNormalSlot, 0, 8);
-        player.getInventory().selectedSlot = normalSlot;
-        player.networkHandler.sendPacket(new UpdateSelectedSlotS2CPacket(normalSlot));
-        return normalSlot;
+        bandolierItem.dropStoredPotions(player.getWorld(), player, bandolierStack);
     }
 }

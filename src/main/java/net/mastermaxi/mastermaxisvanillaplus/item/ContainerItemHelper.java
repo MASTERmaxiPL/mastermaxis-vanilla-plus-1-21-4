@@ -100,6 +100,10 @@ public class ContainerItemHelper {
                 } else if (old.getItem() instanceof BeltStorageItem oldBeltItem) {
                     oldBeltItem.dropStoredItems(world, player, old);
                 }
+                if (old.getItem() instanceof BeltStorageItem
+                        && belt.getAccessories() instanceof io.wispforest.accessories.impl.ExpandedSimpleContainer esc) {
+                    esc.setPreviousItem(0, ItemStack.EMPTY);
+                }
                 player.setStackInHand(hand, old);
                 world.playSound(null, player.getX(), player.getY(), player.getZ(),
                         equipSound, SoundCategory.PLAYERS, 1.0F, 1.0F);

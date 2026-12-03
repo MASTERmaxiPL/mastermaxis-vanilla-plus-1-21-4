@@ -147,24 +147,15 @@ public class MASTERmaxisVanillaPlusClient implements ClientModInitializer {
                         "category.mastermaxisvanillaplus"
                 )
         );
-        KEY_POTION_BANDOLIER = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(
+        net.mastermaxi.mastermaxisvanillaplus.item.PotionBandolierHelper.clientActiveProvider =
+                net.mastermaxi.mastermaxisvanillaplus.client.PotionBandolierClientHandler::isActiveForPlayer;
+        net.mastermaxi.mastermaxisvanillaplus.item.PotionBandolierHelper.clientSlotProvider =
+                player -> net.mastermaxi.mastermaxisvanillaplus.client.PotionBandolierClientHandler.getSelectedIndex();
+
+        KEY_OPEN_BELT = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(
                 new net.minecraft.client.option.KeyBinding(
-                        "key.mastermaxisvanillaplus.potion_bandolier",
+                        "key.mastermaxisvanillaplus.open_belt",
                         org.lwjgl.glfw.GLFW.GLFW_KEY_G,
-                        "category.mastermaxisvanillaplus"
-                )
-        );
-        KEY_TOOL_POUCH = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(
-                new net.minecraft.client.option.KeyBinding(
-                        "key.mastermaxisvanillaplus.tool_pouch",
-                        org.lwjgl.glfw.GLFW.GLFW_KEY_R,
-                        "category.mastermaxisvanillaplus"
-                )
-        );
-        KEY_BUILDING_SACK = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(
-                new net.minecraft.client.option.KeyBinding(
-                        "key.mastermaxisvanillaplus.building_sack",
-                        org.lwjgl.glfw.GLFW.GLFW_KEY_X,
                         "category.mastermaxisvanillaplus"
                 )
         );
@@ -176,32 +167,26 @@ public class MASTERmaxisVanillaPlusClient implements ClientModInitializer {
             while (KEY_PLACE_BACKPACK.wasPressed()) {
                 net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new net.mastermaxi.mastermaxisvanillaplus.network.PlaceBackpackC2SPayload());
             }
-            while (KEY_POTION_BANDOLIER.wasPressed()) {
+            while (KEY_OPEN_BELT.wasPressed()) {
                 if (net.minecraft.client.gui.screen.Screen.hasShiftDown()) {
-                    net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new net.mastermaxi.mastermaxisvanillaplus.network.OpenPotionBandolierC2SPayload());
-                } else {
-                    net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new net.mastermaxi.mastermaxisvanillaplus.network.TogglePotionBandolierHotbarC2SPayload());
-                }
-            }
-            while (KEY_TOOL_POUCH.wasPressed()) {
-                if (net.minecraft.client.gui.screen.Screen.hasShiftDown()) {
-                    net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new net.mastermaxi.mastermaxisvanillaplus.network.OpenToolPouchC2SPayload());
-                } else {
-                    net.mastermaxi.mastermaxisvanillaplus.client.ToolPouchClientHandler.toggleOverlay();
-                }
-            }
-            while (KEY_BUILDING_SACK.wasPressed()) {
-                if (net.minecraft.client.gui.screen.Screen.hasShiftDown()) {
-                    net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new net.mastermaxi.mastermaxisvanillaplus.network.OpenBuildingSackC2SPayload());
-                } else {
-                    net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new net.mastermaxi.mastermaxisvanillaplus.network.ToggleBuildingSackC2SPayload());
-                }
-            }
+                    net.mastermaxi.mastermaxisvanillaplus.client.ToolPouchClientHandler.closeOverlay();
+                    net.mastermaxi.mastermaxisvanillaplus.client.PotionBandolierClientHandler.closeOverlay();
+                    net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new net.mastermaxi.mastermaxisvanillaplus.network.OpenBeltC2SPayload());
+                } else if (client.player != null) {
+                    io.wispforest.accessories.api.AccessoriesCapability cap = io.wispforest.accessories.api.AccessoriesCapability.get(client.player);
+                    io.wispforest.accessories.api.AccessoriesContainer belt = cap != null ? cap.getContainers().get("belt") : null;
+                    net.minecraft.item.ItemStack beltStack = belt != null ? belt.getAccessories().getStack(0) : net.minecraft.item.ItemStack.EMPTY;
 
-            if (net.mastermaxi.mastermaxisvanillaplus.client.ToolPouchClientHandler.isOverlayActive() && client.options != null) {
-                for (int i = 0; i < net.mastermaxi.mastermaxisvanillaplus.item.ToolPouchItem.SLOTS; i++) {
-                    while (client.options.hotbarKeys[i].wasPressed()) {
-                        net.mastermaxi.mastermaxisvanillaplus.client.ToolPouchClientHandler.setSelectedIndex(i);
+                    if (beltStack.getItem() instanceof net.mastermaxi.mastermaxisvanillaplus.item.PotionBandolierItem) {
+                        net.mastermaxi.mastermaxisvanillaplus.client.ToolPouchClientHandler.closeOverlay();
+                        net.mastermaxi.mastermaxisvanillaplus.client.PotionBandolierClientHandler.toggleOverlay();
+                    } else if (beltStack.getItem() instanceof net.mastermaxi.mastermaxisvanillaplus.item.ToolPouchItem) {
+                        net.mastermaxi.mastermaxisvanillaplus.client.PotionBandolierClientHandler.closeOverlay();
+                        net.mastermaxi.mastermaxisvanillaplus.client.ToolPouchClientHandler.toggleOverlay();
+                    } else if (beltStack.getItem() instanceof net.mastermaxi.mastermaxisvanillaplus.item.BuildingSackItem) {
+                        net.mastermaxi.mastermaxisvanillaplus.client.ToolPouchClientHandler.closeOverlay();
+                        net.mastermaxi.mastermaxisvanillaplus.client.PotionBandolierClientHandler.closeOverlay();
+                        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new net.mastermaxi.mastermaxisvanillaplus.network.ToggleBuildingSackC2SPayload());
                     }
                 }
             }
@@ -227,14 +212,14 @@ public class MASTERmaxisVanillaPlusClient implements ClientModInitializer {
                 )
         );
 
-        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register(
-                (handler, client) -> net.mastermaxi.mastermaxisvanillaplus.client.sound.BackpackJukeboxSoundManager.stopAll()
-        );
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            net.mastermaxi.mastermaxisvanillaplus.client.sound.BackpackJukeboxSoundManager.stopAll();
+            net.mastermaxi.mastermaxisvanillaplus.client.ToolPouchClientHandler.closeOverlay();
+            net.mastermaxi.mastermaxisvanillaplus.client.PotionBandolierClientHandler.reset();
+        });
     }
 
     public static net.minecraft.client.option.KeyBinding KEY_OPEN_BACKPACK;
     public static net.minecraft.client.option.KeyBinding KEY_PLACE_BACKPACK;
-    public static net.minecraft.client.option.KeyBinding KEY_POTION_BANDOLIER;
-    public static net.minecraft.client.option.KeyBinding KEY_TOOL_POUCH;
-    public static net.minecraft.client.option.KeyBinding KEY_BUILDING_SACK;
+    public static net.minecraft.client.option.KeyBinding KEY_OPEN_BELT;
 }

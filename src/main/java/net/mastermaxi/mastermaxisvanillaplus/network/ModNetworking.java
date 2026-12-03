@@ -37,12 +37,11 @@ public class ModNetworking {
         // Register payloads
         PayloadTypeRegistry.playC2S().register(OpenBackpackC2SPayload.ID, OpenBackpackC2SPayload.PACKET_CODEC);
         PayloadTypeRegistry.playC2S().register(PlaceBackpackC2SPayload.ID, PlaceBackpackC2SPayload.PACKET_CODEC);
-        PayloadTypeRegistry.playC2S().register(TogglePotionBandolierHotbarC2SPayload.ID, TogglePotionBandolierHotbarC2SPayload.PACKET_CODEC);
-        PayloadTypeRegistry.playC2S().register(OpenPotionBandolierC2SPayload.ID, OpenPotionBandolierC2SPayload.PACKET_CODEC);
-        PayloadTypeRegistry.playC2S().register(OpenToolPouchC2SPayload.ID, OpenToolPouchC2SPayload.PACKET_CODEC);
+        PayloadTypeRegistry.playC2S().register(OpenBeltC2SPayload.ID, OpenBeltC2SPayload.PACKET_CODEC);
+        PayloadTypeRegistry.playC2S().register(TogglePotionBandolierC2SPayload.ID, TogglePotionBandolierC2SPayload.PACKET_CODEC);
+        PayloadTypeRegistry.playC2S().register(SelectPotionBandolierSlotC2SPayload.ID, SelectPotionBandolierSlotC2SPayload.PACKET_CODEC);
         PayloadTypeRegistry.playC2S().register(SwapToolPouchC2SPayload.ID, SwapToolPouchC2SPayload.PACKET_CODEC);
         PayloadTypeRegistry.playC2S().register(ToggleBuildingSackC2SPayload.ID, ToggleBuildingSackC2SPayload.PACKET_CODEC);
-        PayloadTypeRegistry.playC2S().register(OpenBuildingSackC2SPayload.ID, OpenBuildingSackC2SPayload.PACKET_CODEC);
         PayloadTypeRegistry.playS2C().register(PlayBackpackJukeboxS2CPayload.ID, PlayBackpackJukeboxS2CPayload.PACKET_CODEC);
         PayloadTypeRegistry.playS2C().register(StopBackpackJukeboxS2CPayload.ID, StopBackpackJukeboxS2CPayload.PACKET_CODEC);
 
@@ -58,22 +57,25 @@ public class ModNetworking {
             context.server().execute(() -> placeBackpackFromBackSlot(player));
         });
 
-        // Toggle Potion Bandolier Hotbar Packet Handler
-        ServerPlayNetworking.registerGlobalReceiver(TogglePotionBandolierHotbarC2SPayload.ID, (payload, context) -> {
+        // Open Belt Item GUI Packet Handler
+        ServerPlayNetworking.registerGlobalReceiver(OpenBeltC2SPayload.ID, (payload, context) -> {
             ServerPlayerEntity player = context.player();
-            context.server().execute(() -> net.mastermaxi.mastermaxisvanillaplus.item.PotionBandolierHelper.togglePotionHotbar(player));
+            context.server().execute(() -> openEquippedBeltItem(player));
         });
 
-        // Open Potion Bandolier GUI Packet Handler
-        ServerPlayNetworking.registerGlobalReceiver(OpenPotionBandolierC2SPayload.ID, (payload, context) -> {
+        // Toggle Potion Bandolier Active Mode Packet Handler
+        ServerPlayNetworking.registerGlobalReceiver(TogglePotionBandolierC2SPayload.ID, (payload, context) -> {
             ServerPlayerEntity player = context.player();
-            context.server().execute(() -> openEquippedPotionBandolier(player));
+            boolean active = payload.active();
+            int slot = payload.slotIndex();
+            context.server().execute(() -> net.mastermaxi.mastermaxisvanillaplus.item.PotionBandolierHelper.setBandolierActive(player, active, slot));
         });
 
-        // Open Tool Pouch GUI Packet Handler
-        ServerPlayNetworking.registerGlobalReceiver(OpenToolPouchC2SPayload.ID, (payload, context) -> {
+        // Save Potion Bandolier Selected Slot Packet Handler
+        ServerPlayNetworking.registerGlobalReceiver(SelectPotionBandolierSlotC2SPayload.ID, (payload, context) -> {
             ServerPlayerEntity player = context.player();
-            context.server().execute(() -> openEquippedToolPouch(player));
+            int slot = payload.slotIndex();
+            context.server().execute(() -> net.mastermaxi.mastermaxisvanillaplus.item.PotionBandolierHelper.saveSelectedSlot(player, slot));
         });
 
         // Swap Tool Pouch Tool Packet Handler
@@ -87,12 +89,6 @@ public class ModNetworking {
         ServerPlayNetworking.registerGlobalReceiver(ToggleBuildingSackC2SPayload.ID, (payload, context) -> {
             ServerPlayerEntity player = context.player();
             context.server().execute(() -> net.mastermaxi.mastermaxisvanillaplus.item.BuildingSackHelper.toggleActive(player));
-        });
-
-        // Open Building Sack GUI Packet Handler
-        ServerPlayNetworking.registerGlobalReceiver(OpenBuildingSackC2SPayload.ID, (payload, context) -> {
-            ServerPlayerEntity player = context.player();
-            context.server().execute(() -> openEquippedBuildingSack(player));
         });
 
         // Shift + Right Click with empty hand on block to place backpack
@@ -127,6 +123,16 @@ public class ModNetworking {
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             if (net.mastermaxi.mastermaxisvanillaplus.item.BackpackUpgradeHelper.isPlayingJukebox(handler.player)) {
                 net.mastermaxi.mastermaxisvanillaplus.item.BackpackUpgradeHelper.stopJukebox(handler.player, true);
+            }
+            ItemStack bandolier = net.mastermaxi.mastermaxisvanillaplus.item.PotionBandolierItem.getEquippedBandolier(handler.player);
+            if (!bandolier.isEmpty()) {
+                net.mastermaxi.mastermaxisvanillaplus.component.PotionBandolierState state = bandolier.getOrDefault(
+                        net.mastermaxi.mastermaxisvanillaplus.component.ModDataComponentTypes.POTION_BANDOLIER_STATE,
+                        net.mastermaxi.mastermaxisvanillaplus.component.PotionBandolierState.DEFAULT
+                );
+                if (state.active()) {
+                    net.mastermaxi.mastermaxisvanillaplus.item.PotionBandolierHelper.setBandolierActive(handler.player, false, state.lastPotionSlot());
+                }
             }
         });
     }
@@ -220,57 +226,58 @@ public class ModNetworking {
         }
     }
 
-    public static void openEquippedPotionBandolier(ServerPlayerEntity player) {
-        ItemStack bandolierStack = net.mastermaxi.mastermaxisvanillaplus.item.PotionBandolierItem.getEquippedBandolier(player);
-        if (bandolierStack.isEmpty()) return;
+    public static void openEquippedBeltItem(ServerPlayerEntity player) {
+        AccessoriesCapability cap = AccessoriesCapability.get(player);
+        if (cap == null) return;
+        AccessoriesContainer belt = cap.getContainers().get("belt");
+        if (belt == null) return;
+        ItemStack beltStack = belt.getAccessories().getStack(0);
+        if (beltStack.isEmpty()) return;
 
-        net.mastermaxi.mastermaxisvanillaplus.item.PotionBandolierHelper.ensureNormalHotbar(player, bandolierStack);
-
-        player.openHandledScreen(new NamedScreenHandlerFactory() {
-            @Override
-            public Text getDisplayName() {
-                return bandolierStack.getName();
+        if (beltStack.getItem() instanceof net.mastermaxi.mastermaxisvanillaplus.item.PotionBandolierItem) {
+            net.mastermaxi.mastermaxisvanillaplus.component.PotionBandolierState state = beltStack.getOrDefault(
+                    net.mastermaxi.mastermaxisvanillaplus.component.ModDataComponentTypes.POTION_BANDOLIER_STATE,
+                    net.mastermaxi.mastermaxisvanillaplus.component.PotionBandolierState.DEFAULT
+            );
+            if (state.active()) {
+                net.mastermaxi.mastermaxisvanillaplus.item.PotionBandolierHelper.setBandolierActive(player, false, state.lastPotionSlot());
             }
+            player.openHandledScreen(new NamedScreenHandlerFactory() {
+                @Override
+                public Text getDisplayName() {
+                    return beltStack.getName();
+                }
 
-            @Override
-            public ScreenHandler createMenu(int syncId, PlayerInventory playerInventory, PlayerEntity player) {
-                return new net.mastermaxi.mastermaxisvanillaplus.screen.PotionBandolierScreenHandler(syncId, playerInventory, bandolierStack);
-            }
-        });
-    }
+                @Override
+                public ScreenHandler createMenu(int syncId, PlayerInventory playerInventory, PlayerEntity player) {
+                    return new net.mastermaxi.mastermaxisvanillaplus.screen.PotionBandolierScreenHandler(syncId, playerInventory, beltStack);
+                }
+            });
+        } else if (beltStack.getItem() instanceof net.mastermaxi.mastermaxisvanillaplus.item.ToolPouchItem) {
+            player.openHandledScreen(new NamedScreenHandlerFactory() {
+                @Override
+                public Text getDisplayName() {
+                    return beltStack.getName();
+                }
 
-    public static void openEquippedToolPouch(ServerPlayerEntity player) {
-        ItemStack toolPouchStack = net.mastermaxi.mastermaxisvanillaplus.item.ToolPouchItem.getEquippedToolPouch(player);
-        if (toolPouchStack.isEmpty()) return;
+                @Override
+                public ScreenHandler createMenu(int syncId, PlayerInventory playerInventory, PlayerEntity player) {
+                    return new net.mastermaxi.mastermaxisvanillaplus.screen.ToolPouchScreenHandler(syncId, playerInventory, beltStack);
+                }
+            });
+        } else if (beltStack.getItem() instanceof net.mastermaxi.mastermaxisvanillaplus.item.BuildingSackItem) {
+            player.openHandledScreen(new NamedScreenHandlerFactory() {
+                @Override
+                public Text getDisplayName() {
+                    return beltStack.getName();
+                }
 
-        player.openHandledScreen(new NamedScreenHandlerFactory() {
-            @Override
-            public Text getDisplayName() {
-                return toolPouchStack.getName();
-            }
-
-            @Override
-            public ScreenHandler createMenu(int syncId, PlayerInventory playerInventory, PlayerEntity player) {
-                return new net.mastermaxi.mastermaxisvanillaplus.screen.ToolPouchScreenHandler(syncId, playerInventory, toolPouchStack);
-            }
-        });
-    }
-
-    public static void openEquippedBuildingSack(ServerPlayerEntity player) {
-        ItemStack sackStack = net.mastermaxi.mastermaxisvanillaplus.item.BuildingSackItem.getEquippedBuildingSack(player);
-        if (sackStack.isEmpty()) return;
-
-        player.openHandledScreen(new NamedScreenHandlerFactory() {
-            @Override
-            public Text getDisplayName() {
-                return sackStack.getName();
-            }
-
-            @Override
-            public ScreenHandler createMenu(int syncId, PlayerInventory playerInventory, PlayerEntity player) {
-                return new net.mastermaxi.mastermaxisvanillaplus.screen.BuildingSackScreenHandler(syncId, playerInventory, sackStack);
-            }
-        });
+                @Override
+                public ScreenHandler createMenu(int syncId, PlayerInventory playerInventory, PlayerEntity player) {
+                    return new net.mastermaxi.mastermaxisvanillaplus.screen.BuildingSackScreenHandler(syncId, playerInventory, beltStack);
+                }
+            });
+        }
     }
 
     public static void handleToolSwap(ServerPlayerEntity player, int slotIndex) {

@@ -34,6 +34,7 @@ import java.util.function.Function;
 @Mixin(InGameHud.class)
 public class InGameHudMixin {
     @Shadow @Final private MinecraftClient client;
+    @Shadow @Final private static Identifier HOTBAR_SELECTION_TEXTURE;
     @Shadow @Final private static Identifier JUMP_BAR_BACKGROUND_TEXTURE;
     @Shadow @Final private static Identifier JUMP_BAR_COOLDOWN_TEXTURE;
     @Shadow @Final private static Identifier JUMP_BAR_PROGRESS_TEXTURE;
@@ -54,6 +55,37 @@ public class InGameHudMixin {
             this.renderViewfinderScopeOverlay(context, this.viewfinderScale);
         } else {
             this.viewfinderScale = 0.5F;
+        }
+    }
+
+    @WrapOperation(
+            method = "renderHotbar(Lnet/minecraft/client/gui/DrawContext;Lnet/minecraft/client/render/RenderTickCounter;)V",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/gui/DrawContext;drawGuiTexture(Ljava/util/function/Function;Lnet/minecraft/util/Identifier;IIII)V"
+            )
+    )
+    private void hideStandardHotbarSelectionWhenBandolierActive(
+            DrawContext context,
+            Function<Identifier, RenderLayer> renderLayers,
+            Identifier texture,
+            int x,
+            int y,
+            int width,
+            int height,
+            Operation<Void> original
+    ) {
+        if (HOTBAR_SELECTION_TEXTURE.equals(texture)
+                && net.mastermaxi.mastermaxisvanillaplus.client.PotionBandolierClientHandler.isOverlayActive()) {
+            return;
+        }
+        original.call(context, renderLayers, texture, x, y, width, height);
+    }
+
+    @Inject(method = "renderHeldItemTooltip(Lnet/minecraft/client/gui/DrawContext;)V", at = @At("HEAD"), cancellable = true)
+    private void hideStandardTooltipWhenBandolierActive(DrawContext context, CallbackInfo ci) {
+        if (net.mastermaxi.mastermaxisvanillaplus.client.PotionBandolierClientHandler.isOverlayActive()) {
+            ci.cancel();
         }
     }
 
@@ -87,16 +119,42 @@ public class InGameHudMixin {
             }
         }
 
+        renderPotionBandolierOverlay(context);
         renderToolPouchOverlay(context);
         renderBuildingSackOverlay(context);
     }
 
+    @Unique
+    private static final Identifier POTION_BANDOLIER_HOTBAR_TEXTURE = Identifier.of("mastermaxisvanillaplus", "textures/gui/container/potion_bandolier_hotbar.png");
     @Unique
     private static final Identifier TOOL_POUCH_HOTBAR_TEXTURE = Identifier.of("mastermaxisvanillaplus", "textures/gui/container/tool_pouch_hotbar.png");
     @Unique
     private static final Identifier BUILDING_SACK_HOTBAR_TEXTURE = Identifier.of("mastermaxisvanillaplus", "textures/gui/container/building_sack_hotbar.png");
     @Unique
     private static final Identifier HOTBAR_SELECTION_SPRITE = Identifier.ofVanilla("hud/hotbar_selection");
+
+    @Unique
+    private void renderPotionBandolierOverlay(DrawContext context) {
+        if (this.client.player == null) return;
+        if (!net.mastermaxi.mastermaxisvanillaplus.client.PotionBandolierClientHandler.isOverlayActive()) return;
+
+        ItemStack bandolierStack = net.mastermaxi.mastermaxisvanillaplus.item.PotionBandolierItem.getEquippedBandolier(this.client.player);
+        if (bandolierStack.isEmpty()) return;
+
+        net.minecraft.util.collection.DefaultedList<ItemStack> potions = net.mastermaxi.mastermaxisvanillaplus.item.PotionBandolierItem.getStoredPotions(bandolierStack);
+        int selectedIndex = net.mastermaxi.mastermaxisvanillaplus.client.PotionBandolierClientHandler.getSelectedIndex();
+
+        int y = renderBeltHotbarOverlay(context, POTION_BANDOLIER_HOTBAR_TEXTURE, potions, net.mastermaxi.mastermaxisvanillaplus.item.PotionBandolierItem.SLOTS, selectedIndex);
+
+        ItemStack selectedPotion = potions.get(selectedIndex);
+        if (!selectedPotion.isEmpty()) {
+            net.minecraft.text.Text name = selectedPotion.getName();
+            int textWidth = this.client.textRenderer.getWidth(name);
+            int textX = (context.getScaledWindowWidth() - textWidth) / 2;
+            int textY = y - 12;
+            context.drawTextWithShadow(this.client.textRenderer, name, textX, textY, 0xFFFFFF);
+        }
+    }
 
     @Unique
     private void renderToolPouchOverlay(DrawContext context) {

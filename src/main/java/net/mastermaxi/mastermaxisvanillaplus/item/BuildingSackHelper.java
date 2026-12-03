@@ -16,6 +16,8 @@ import java.util.List;
 
 public class BuildingSackHelper {
 
+    private static final float SWAP_CHANCE = 0.80F;
+
     public static void toggleActive(ServerPlayerEntity player) {
         AccessoriesCapability cap = AccessoriesCapability.get(player);
         if (cap == null) return;
@@ -26,8 +28,10 @@ public class BuildingSackHelper {
 
         BuildingSackState state = sackStack.getOrDefault(ModDataComponentTypes.BUILDING_SACK_STATE, BuildingSackState.DEFAULT);
         boolean newActive = !state.active();
+
         sackStack.set(ModDataComponentTypes.BUILDING_SACK_STATE, new BuildingSackState(newActive));
         belt.markChanged();
+        ContainerItemHelper.syncPlayerScreenHandlers(player);
 
         float pitch = newActive ? 1.2F : 0.8F;
         player.getWorld().playSound(null, player.getX(), player.getY(), player.getZ(),
@@ -58,31 +62,27 @@ public class BuildingSackHelper {
 
         ItemStack held = player.getStackInHand(hand);
 
-        // If hand is empty (placed the last block in stack) or 50% random chance to swap palette
-        boolean shouldSwap = held.isEmpty() || player.getRandom().nextFloat() < 0.5F;
+        // If hand is empty (placed the last block in stack) or high random chance to swap palette
+        boolean shouldSwap = held.isEmpty() || player.getRandom().nextFloat() < SWAP_CHANCE;
         if (!shouldSwap) return;
 
         int randomSlotIndex = availableSlots.get(player.getRandom().nextInt(availableSlots.size()));
-        ItemStack sackTool = storedBlocks.get(randomSlotIndex);
+        ItemStack sackBlock = storedBlocks.get(randomSlotIndex);
 
         if (held.isEmpty()) {
-            player.setStackInHand(hand, sackTool.copy());
+            player.setStackInHand(hand, sackBlock.copy());
             storedBlocks.set(randomSlotIndex, ItemStack.EMPTY);
         } else {
             // Only swap if held item is also a block (part of palette/building)
             if (!BuildingSackItem.isBlockItem(held)) return;
 
             storedBlocks.set(randomSlotIndex, held.copy());
-            player.setStackInHand(hand, sackTool.copy());
+            player.setStackInHand(hand, sackBlock.copy());
         }
 
         BuildingSackItem.setStoredBlocks(sackStack, storedBlocks);
         belt.markChanged();
-
-        player.playerScreenHandler.syncState();
-        if (player.currentScreenHandler != null) {
-            player.currentScreenHandler.syncState();
-        }
+        ContainerItemHelper.syncPlayerScreenHandlers(player);
 
         player.getWorld().playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.ITEM_BUNDLE_REMOVE_ONE, SoundCategory.PLAYERS, 0.4F, 1.4F);

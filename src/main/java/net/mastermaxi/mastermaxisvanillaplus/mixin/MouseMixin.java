@@ -38,9 +38,15 @@ public class MouseMixin {
     }
 
     @org.spongepowered.asm.mixin.injection.Inject(method = "onMouseScroll", at = @At("HEAD"), cancellable = true)
-    private void interceptToolPouchScroll(long window, double horizontal, double vertical, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
-        if (window == this.client.getWindow().getHandle() && net.mastermaxi.mastermaxisvanillaplus.client.ToolPouchClientHandler.isOverlayActive()) {
-            net.mastermaxi.mastermaxisvanillaplus.client.ToolPouchClientHandler.onMouseScroll(vertical != 0 ? vertical : horizontal);
+    private void interceptBeltOverlayScroll(long window, double horizontal, double vertical, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        if (window != this.client.getWindow().getHandle()) return;
+
+        double delta = vertical != 0 ? vertical : horizontal;
+        if (net.mastermaxi.mastermaxisvanillaplus.client.ToolPouchClientHandler.isOverlayActive()) {
+            net.mastermaxi.mastermaxisvanillaplus.client.ToolPouchClientHandler.onMouseScroll(delta);
+            ci.cancel();
+        } else if (net.mastermaxi.mastermaxisvanillaplus.client.PotionBandolierClientHandler.isOverlayActive()) {
+            net.mastermaxi.mastermaxisvanillaplus.client.PotionBandolierClientHandler.onMouseScroll(delta);
             ci.cancel();
         }
     }

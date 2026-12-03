@@ -82,6 +82,9 @@ public class PotionBandolierItem extends Item implements Accessory, BeltStorageI
     }
 
     public void dropStoredPotions(World world, PlayerEntity player, double x, double y, double z, ItemStack bandolierStack) {
+        bandolierStack.remove(net.mastermaxi.mastermaxisvanillaplus.component.ModDataComponentTypes.SAVED_HOTBAR);
+        bandolierStack.set(net.mastermaxi.mastermaxisvanillaplus.component.ModDataComponentTypes.POTION_BANDOLIER_STATE,
+                net.mastermaxi.mastermaxisvanillaplus.component.PotionBandolierState.DEFAULT);
         ContainerItemHelper.dropStoredStacks(world, player, x, y, z, bandolierStack, SLOTS);
     }
 

@@ -81,6 +81,8 @@ public class BuildingSackItem extends Item implements Accessory, BeltStorageItem
     }
 
     public void dropStoredBlocks(World world, PlayerEntity player, double x, double y, double z, ItemStack sackStack) {
+        sackStack.set(net.mastermaxi.mastermaxisvanillaplus.component.ModDataComponentTypes.BUILDING_SACK_STATE,
+                net.mastermaxi.mastermaxisvanillaplus.component.BuildingSackState.DEFAULT);
         ContainerItemHelper.dropStoredStacks(world, player, x, y, z, sackStack, SLOTS);
     }
 
