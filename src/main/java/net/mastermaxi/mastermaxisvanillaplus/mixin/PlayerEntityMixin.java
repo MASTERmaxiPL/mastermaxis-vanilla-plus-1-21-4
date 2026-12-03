@@ -42,10 +42,10 @@ public abstract class PlayerEntityMixin {
     private boolean mastermaxisvanillaplus$accessingBandolier = false;
 
     @Unique
-    private boolean mastermaxisvanillaplus$tryEnterBandolier() {
-        if (this.mastermaxisvanillaplus$accessingBandolier) return false;
+    private boolean mastermaxisvanillaplus$isBandolierAccessBlocked() {
+        if (this.mastermaxisvanillaplus$accessingBandolier) return true;
         this.mastermaxisvanillaplus$accessingBandolier = true;
-        return true;
+        return false;
     }
 
     @Unique
@@ -55,7 +55,7 @@ public abstract class PlayerEntityMixin {
 
     @Inject(method = "tick()V", at = @At("TAIL"))
     private void syncActivePotionBandolierSlot(CallbackInfo ci) {
-        if (!this.mastermaxisvanillaplus$tryEnterBandolier()) return;
+        if (this.mastermaxisvanillaplus$isBandolierAccessBlocked()) return;
         try {
             PlayerEntity self = (PlayerEntity) (Object) this;
             if (PotionBandolierHelper.isBandolierActive(self)) {
@@ -87,7 +87,7 @@ public abstract class PlayerEntityMixin {
 
     @Inject(method = "getEquippedStack(Lnet/minecraft/entity/EquipmentSlot;)Lnet/minecraft/item/ItemStack;", at = @At("HEAD"), cancellable = true)
     private void getBandolierMainHandStack(EquipmentSlot slot, CallbackInfoReturnable<ItemStack> cir) {
-        if (slot != EquipmentSlot.MAINHAND || !this.mastermaxisvanillaplus$tryEnterBandolier()) return;
+        if (slot != EquipmentSlot.MAINHAND || this.mastermaxisvanillaplus$isBandolierAccessBlocked()) return;
 
         try {
             PlayerEntity self = (PlayerEntity) (Object) this;
@@ -106,7 +106,7 @@ public abstract class PlayerEntityMixin {
 
     @Inject(method = "equipStack(Lnet/minecraft/entity/EquipmentSlot;Lnet/minecraft/item/ItemStack;)V", at = @At("HEAD"), cancellable = true)
     private void equipBandolierMainHandStack(EquipmentSlot slot, ItemStack stack, CallbackInfo ci) {
-        if (slot != EquipmentSlot.MAINHAND || !this.mastermaxisvanillaplus$tryEnterBandolier()) return;
+        if (slot != EquipmentSlot.MAINHAND || this.mastermaxisvanillaplus$isBandolierAccessBlocked()) return;
 
         try {
             PlayerEntity self = (PlayerEntity) (Object) this;
