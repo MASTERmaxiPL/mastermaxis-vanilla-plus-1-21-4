@@ -49,10 +49,10 @@ public abstract class MinecraftClientMixin {
                 }
             }
             while (this.options.swapHandsKey.wasPressed()) {
-                // Prevent swapping hidden hotbar/offhand items while Potion Bandolier hotbar is active
+                this.options.swapHandsKey.setPressed(false);
             }
             while (this.options.dropKey.wasPressed()) {
-                // Prevent dropping hidden hotbar item while Potion Bandolier hotbar is active
+                this.options.dropKey.setPressed(false);
             }
         }
     }

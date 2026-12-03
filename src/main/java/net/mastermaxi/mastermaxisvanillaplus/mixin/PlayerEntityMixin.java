@@ -41,101 +41,107 @@ public abstract class PlayerEntityMixin {
     @Unique
     private boolean mastermaxisvanillaplus$accessingBandolier = false;
 
+    @Unique
+    private boolean mastermaxisvanillaplus$tryEnterBandolier() {
+        if (this.mastermaxisvanillaplus$accessingBandolier) return false;
+        this.mastermaxisvanillaplus$accessingBandolier = true;
+        return true;
+    }
+
+    @Unique
+    private void mastermaxisvanillaplus$exitBandolier() {
+        this.mastermaxisvanillaplus$accessingBandolier = false;
+    }
+
     @Inject(method = "tick()V", at = @At("TAIL"))
     private void syncActivePotionBandolierSlot(CallbackInfo ci) {
-        if (this.mastermaxisvanillaplus$accessingBandolier) return;
-        this.mastermaxisvanillaplus$accessingBandolier = true;
+        if (!this.mastermaxisvanillaplus$tryEnterBandolier()) return;
         try {
             PlayerEntity self = (PlayerEntity) (Object) this;
-            if (!PotionBandolierHelper.isBandolierActive(self)) {
-                if (this.mastermaxisvanillaplus$bandolierHeldActive) {
-                    if (!self.getWorld().isClient) {
-                        mastermaxisvanillaplus$flushBandolierHeldToSlot(self);
-                    }
+            if (PotionBandolierHelper.isBandolierActive(self)) {
+                ItemStack bandolierStack = PotionBandolierItem.getEquippedBandolier(self);
+                if (bandolierStack.isEmpty()) {
                     mastermaxisvanillaplus$clearBandolierCache();
+                    return;
                 }
-                return;
-            }
 
-            ItemStack bandolierStack = PotionBandolierItem.getEquippedBandolier(self);
-            if (bandolierStack.isEmpty()) {
+                int activeSlot = PotionBandolierHelper.getSelectedBandolierSlot(self, bandolierStack);
+                if (!self.getWorld().isClient
+                        && this.mastermaxisvanillaplus$bandolierHeldActive
+                        && this.mastermaxisvanillaplus$bandolierHeldSlot == activeSlot
+                        && !ItemStack.areEqual(this.mastermaxisvanillaplus$bandolierHeldStack, this.mastermaxisvanillaplus$bandolierHeldSnapshot)) {
+                    mastermaxisvanillaplus$flushBandolierHeldToSlot(self);
+                }
+
+                mastermaxisvanillaplus$refreshBandolierHeld(self, bandolierStack, activeSlot);
+            } else if (this.mastermaxisvanillaplus$bandolierHeldActive) {
+                if (!self.getWorld().isClient) {
+                    mastermaxisvanillaplus$flushBandolierHeldToSlot(self);
+                }
                 mastermaxisvanillaplus$clearBandolierCache();
-                return;
             }
-
-            int activeSlot = PotionBandolierHelper.getSelectedBandolierSlot(self, bandolierStack);
-            if (!self.getWorld().isClient
-                    && this.mastermaxisvanillaplus$bandolierHeldActive
-                    && this.mastermaxisvanillaplus$bandolierHeldSlot == activeSlot
-                    && !ItemStack.areEqual(this.mastermaxisvanillaplus$bandolierHeldStack, this.mastermaxisvanillaplus$bandolierHeldSnapshot)) {
-                mastermaxisvanillaplus$flushBandolierHeldToSlot(self);
-            }
-
-            mastermaxisvanillaplus$refreshBandolierHeld(self, bandolierStack, activeSlot);
         } finally {
-            this.mastermaxisvanillaplus$accessingBandolier = false;
+            this.mastermaxisvanillaplus$exitBandolier();
         }
     }
 
     @Inject(method = "getEquippedStack(Lnet/minecraft/entity/EquipmentSlot;)Lnet/minecraft/item/ItemStack;", at = @At("HEAD"), cancellable = true)
     private void getBandolierMainHandStack(EquipmentSlot slot, CallbackInfoReturnable<ItemStack> cir) {
-        if (slot != EquipmentSlot.MAINHAND || this.mastermaxisvanillaplus$accessingBandolier) return;
+        if (slot != EquipmentSlot.MAINHAND || !this.mastermaxisvanillaplus$tryEnterBandolier()) return;
 
-        this.mastermaxisvanillaplus$accessingBandolier = true;
         try {
             PlayerEntity self = (PlayerEntity) (Object) this;
-            if (!PotionBandolierHelper.isBandolierActive(self)) return;
-
-            ItemStack bandolierStack = PotionBandolierItem.getEquippedBandolier(self);
-            if (bandolierStack.isEmpty()) return;
-
-            int activeSlot = PotionBandolierHelper.getSelectedBandolierSlot(self, bandolierStack);
-            mastermaxisvanillaplus$refreshBandolierHeld(self, bandolierStack, activeSlot);
-            cir.setReturnValue(this.mastermaxisvanillaplus$bandolierHeldStack);
+            if (PotionBandolierHelper.isBandolierActive(self)) {
+                ItemStack bandolierStack = PotionBandolierItem.getEquippedBandolier(self);
+                if (!bandolierStack.isEmpty()) {
+                    int activeSlot = PotionBandolierHelper.getSelectedBandolierSlot(self, bandolierStack);
+                    mastermaxisvanillaplus$refreshBandolierHeld(self, bandolierStack, activeSlot);
+                    cir.setReturnValue(this.mastermaxisvanillaplus$bandolierHeldStack);
+                }
+            }
         } finally {
-            this.mastermaxisvanillaplus$accessingBandolier = false;
+            this.mastermaxisvanillaplus$exitBandolier();
         }
     }
 
     @Inject(method = "equipStack(Lnet/minecraft/entity/EquipmentSlot;Lnet/minecraft/item/ItemStack;)V", at = @At("HEAD"), cancellable = true)
     private void equipBandolierMainHandStack(EquipmentSlot slot, ItemStack stack, CallbackInfo ci) {
-        if (slot != EquipmentSlot.MAINHAND || this.mastermaxisvanillaplus$accessingBandolier) return;
+        if (slot != EquipmentSlot.MAINHAND || !this.mastermaxisvanillaplus$tryEnterBandolier()) return;
 
-        this.mastermaxisvanillaplus$accessingBandolier = true;
         try {
             PlayerEntity self = (PlayerEntity) (Object) this;
-            if (!PotionBandolierHelper.isBandolierActive(self)) return;
+            if (PotionBandolierHelper.isBandolierActive(self)) {
+                ItemStack bandolierStack = PotionBandolierItem.getEquippedBandolier(self);
+                if (!bandolierStack.isEmpty()) {
+                    ci.cancel();
 
-            ItemStack bandolierStack = PotionBandolierItem.getEquippedBandolier(self);
-            if (bandolierStack.isEmpty()) return;
+                    int activeSlot = PotionBandolierHelper.getSelectedBandolierSlot(self, bandolierStack);
+                    if (stack.isEmpty() || PotionBandolierItem.isPotion(stack)) {
+                        this.mastermaxisvanillaplus$bandolierHeldStack = stack;
+                        this.mastermaxisvanillaplus$bandolierHeldSnapshot = stack.copy();
+                        this.mastermaxisvanillaplus$bandolierHeldSlot = activeSlot;
+                        this.mastermaxisvanillaplus$bandolierHeldActive = true;
 
-            ci.cancel();
+                        if (!self.getWorld().isClient) {
+                            mastermaxisvanillaplus$saveBandolierSlot(self, activeSlot, stack.copy());
+                        }
+                    } else {
+                        this.mastermaxisvanillaplus$bandolierHeldStack = ItemStack.EMPTY;
+                        this.mastermaxisvanillaplus$bandolierHeldSnapshot = ItemStack.EMPTY;
+                        this.mastermaxisvanillaplus$bandolierHeldSlot = activeSlot;
+                        this.mastermaxisvanillaplus$bandolierHeldActive = true;
 
-            int activeSlot = PotionBandolierHelper.getSelectedBandolierSlot(self, bandolierStack);
-            if (stack.isEmpty() || PotionBandolierItem.isPotion(stack)) {
-                this.mastermaxisvanillaplus$bandolierHeldStack = stack;
-                this.mastermaxisvanillaplus$bandolierHeldSnapshot = stack.copy();
-                this.mastermaxisvanillaplus$bandolierHeldSlot = activeSlot;
-                this.mastermaxisvanillaplus$bandolierHeldActive = true;
-
-                if (!self.getWorld().isClient) {
-                    mastermaxisvanillaplus$saveBandolierSlot(self, activeSlot, stack.copy());
-                }
-            } else {
-                this.mastermaxisvanillaplus$bandolierHeldStack = ItemStack.EMPTY;
-                this.mastermaxisvanillaplus$bandolierHeldSnapshot = ItemStack.EMPTY;
-                this.mastermaxisvanillaplus$bandolierHeldSlot = activeSlot;
-                this.mastermaxisvanillaplus$bandolierHeldActive = true;
-
-                if (!self.getWorld().isClient) {
-                    mastermaxisvanillaplus$saveBandolierSlot(self, activeSlot, ItemStack.EMPTY);
-                    if (!self.getInventory().insertStack(stack)) {
-                        self.dropItem(stack, false);
+                        if (!self.getWorld().isClient) {
+                            mastermaxisvanillaplus$saveBandolierSlot(self, activeSlot, ItemStack.EMPTY);
+                            if (!self.getInventory().insertStack(stack)) {
+                                self.dropItem(stack, false);
+                            }
+                        }
                     }
                 }
             }
         } finally {
-            this.mastermaxisvanillaplus$accessingBandolier = false;
+            this.mastermaxisvanillaplus$exitBandolier();
         }
     }
 
