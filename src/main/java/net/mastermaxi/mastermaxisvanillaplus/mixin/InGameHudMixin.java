@@ -84,7 +84,9 @@ public class InGameHudMixin {
 
     @Inject(method = "renderHeldItemTooltip(Lnet/minecraft/client/gui/DrawContext;)V", at = @At("HEAD"), cancellable = true)
     private void hideStandardTooltipWhenBandolierActive(DrawContext context, CallbackInfo ci) {
-        if (net.mastermaxi.mastermaxisvanillaplus.client.PotionBandolierClientHandler.isOverlayActive()) {
+        if (net.mastermaxi.mastermaxisvanillaplus.client.PotionBandolierClientHandler.isOverlayActive()
+                || net.mastermaxi.mastermaxisvanillaplus.client.ToolPouchClientHandler.isOverlayActive()
+                || this.mastermaxisvanillaplus$beltAnimProgress > 0.5F) {
             ci.cancel();
         }
     }
@@ -119,9 +121,7 @@ public class InGameHudMixin {
             }
         }
 
-        renderPotionBandolierOverlay(context);
-        renderToolPouchOverlay(context);
-        renderBuildingSackOverlay(context);
+        renderBeltHud(context);
     }
 
     @Unique
@@ -132,91 +132,170 @@ public class InGameHudMixin {
     private static final Identifier BUILDING_SACK_HOTBAR_TEXTURE = Identifier.of("mastermaxisvanillaplus", "textures/gui/container/building_sack_hotbar.png");
     @Unique
     private static final Identifier HOTBAR_SELECTION_SPRITE = Identifier.ofVanilla("hud/hotbar_selection");
+    @Unique
+    private static final float BELT_ANIM_DURATION_SECONDS = 0.20F;
+    @Unique
+    private static final float BELT_PREVIEW_SCALE = 0.75F;
+    @Unique
+    private static final int BELT_PREVIEW_MARGIN = 6;
+    @Unique
+    private static final int BELT_PREVIEW_TINT = 0xA0B0B0B0;
 
     @Unique
-    private void renderPotionBandolierOverlay(DrawContext context) {
+    private net.minecraft.item.Item mastermaxisvanillaplus$lastBeltItem = null;
+    @Unique
+    private float mastermaxisvanillaplus$beltAnimProgress = 0.0F;
+    @Unique
+    private long mastermaxisvanillaplus$beltLastFrameNs = 0L;
+
+    @Unique
+    private void renderBeltHud(DrawContext context) {
         if (this.client.player == null) return;
-        if (!net.mastermaxi.mastermaxisvanillaplus.client.PotionBandolierClientHandler.isOverlayActive()) return;
 
         ItemStack bandolierStack = net.mastermaxi.mastermaxisvanillaplus.item.PotionBandolierItem.getEquippedBandolier(this.client.player);
-        if (bandolierStack.isEmpty()) return;
+        ItemStack toolPouchStack = bandolierStack.isEmpty()
+                ? net.mastermaxi.mastermaxisvanillaplus.item.ToolPouchItem.getEquippedToolPouch(this.client.player)
+                : ItemStack.EMPTY;
+        ItemStack sackStack = (bandolierStack.isEmpty() && toolPouchStack.isEmpty())
+                ? net.mastermaxi.mastermaxisvanillaplus.item.BuildingSackItem.getEquippedBuildingSack(this.client.player)
+                : ItemStack.EMPTY;
 
-        net.minecraft.util.collection.DefaultedList<ItemStack> potions = net.mastermaxi.mastermaxisvanillaplus.item.PotionBandolierItem.getStoredPotions(bandolierStack);
-        int selectedIndex = net.mastermaxi.mastermaxisvanillaplus.client.PotionBandolierClientHandler.getSelectedIndex();
-
-        int y = renderBeltHotbarOverlay(context, POTION_BANDOLIER_HOTBAR_TEXTURE, potions, net.mastermaxi.mastermaxisvanillaplus.item.PotionBandolierItem.SLOTS, selectedIndex);
-
-        ItemStack selectedPotion = potions.get(selectedIndex);
-        if (!selectedPotion.isEmpty()) {
-            net.minecraft.text.Text name = selectedPotion.getName();
-            int textWidth = this.client.textRenderer.getWidth(name);
-            int textX = (context.getScaledWindowWidth() - textWidth) / 2;
-            int textY = y - 12;
-            context.drawTextWithShadow(this.client.textRenderer, name, textX, textY, 0xFFFFFF);
-        }
-    }
-
-    @Unique
-    private void renderToolPouchOverlay(DrawContext context) {
-        if (this.client.player == null) return;
-        if (!net.mastermaxi.mastermaxisvanillaplus.client.ToolPouchClientHandler.isOverlayActive()) return;
-
-        ItemStack toolPouchStack = net.mastermaxi.mastermaxisvanillaplus.item.ToolPouchItem.getEquippedToolPouch(this.client.player);
-        if (toolPouchStack.isEmpty()) return;
-
-        net.minecraft.util.collection.DefaultedList<ItemStack> tools = net.mastermaxi.mastermaxisvanillaplus.item.ToolPouchItem.getStoredTools(toolPouchStack);
-        int selectedIndex = net.mastermaxi.mastermaxisvanillaplus.client.ToolPouchClientHandler.getSelectedIndex();
-
-        int y = renderBeltHotbarOverlay(context, TOOL_POUCH_HOTBAR_TEXTURE, tools, net.mastermaxi.mastermaxisvanillaplus.item.ToolPouchItem.SLOTS, selectedIndex);
-
-        ItemStack selectedTool = tools.get(selectedIndex);
-        if (!selectedTool.isEmpty()) {
-            net.minecraft.text.Text name = selectedTool.getName();
-            int textWidth = this.client.textRenderer.getWidth(name);
-            int textX = (context.getScaledWindowWidth() - textWidth) / 2;
-            int textY = y - 12;
-            context.drawTextWithShadow(this.client.textRenderer, name, textX, textY, 0xFFFFFF);
-        }
-    }
-
-    @Unique
-    private void renderBuildingSackOverlay(DrawContext context) {
-        if (this.client.player == null) return;
-        ItemStack sackStack = net.mastermaxi.mastermaxisvanillaplus.item.BuildingSackItem.getEquippedBuildingSack(this.client.player);
-        if (sackStack.isEmpty()) return;
-
-        net.mastermaxi.mastermaxisvanillaplus.component.BuildingSackState state = sackStack.getOrDefault(
-                net.mastermaxi.mastermaxisvanillaplus.component.ModDataComponentTypes.BUILDING_SACK_STATE,
-                net.mastermaxi.mastermaxisvanillaplus.component.BuildingSackState.DEFAULT
-        );
-        if (!state.active()) return;
-
-        net.minecraft.util.collection.DefaultedList<ItemStack> blocks = net.mastermaxi.mastermaxisvanillaplus.item.BuildingSackItem.getStoredBlocks(sackStack);
-        renderBeltHotbarOverlay(context, BUILDING_SACK_HOTBAR_TEXTURE, blocks, net.mastermaxi.mastermaxisvanillaplus.item.BuildingSackItem.SLOTS, -1);
-    }
-
-    @Unique
-    private int renderBeltHotbarOverlay(DrawContext context, Identifier texture, net.minecraft.util.collection.DefaultedList<ItemStack> items, int slots, int selectedIndex) {
-        int startX = (context.getScaledWindowWidth() - 122) / 2;
-        int y = context.getScaledWindowHeight() - 22 - 26;
-
-        context.drawTexture(RenderLayer::getGuiTextured, texture, startX, y, 0.0F, 0.0F, 122, 22, 122, 22);
-
-        if (selectedIndex >= 0 && selectedIndex < slots) {
-            int selX = startX + selectedIndex * 20 - 1;
-            context.drawGuiTexture(RenderLayer::getGuiTextured, HOTBAR_SELECTION_SPRITE, selX, y - 1, 24, 23);
+        if (bandolierStack.isEmpty() && toolPouchStack.isEmpty() && sackStack.isEmpty()) {
+            this.mastermaxisvanillaplus$lastBeltItem = null;
+            this.mastermaxisvanillaplus$beltAnimProgress = 0.0F;
+            this.mastermaxisvanillaplus$beltLastFrameNs = 0L;
+            return;
         }
 
-        for (int i = 0; i < slots; i++) {
-            ItemStack item = items.get(i);
-            if (!item.isEmpty()) {
-                int itemX = startX + 3 + i * 20;
-                int itemY = y + 3;
-                context.drawItem(item, itemX, itemY);
-                context.drawStackOverlay(this.client.textRenderer, item, itemX, itemY);
+        net.minecraft.item.Item currentItem;
+        boolean targetActive;
+        Identifier texture;
+        net.minecraft.util.collection.DefaultedList<ItemStack> items;
+        int slots;
+        int selectedIndex = -1;
+        net.minecraft.text.Text tooltipText = null;
+
+        if (!bandolierStack.isEmpty()) {
+            currentItem = bandolierStack.getItem();
+            targetActive = net.mastermaxi.mastermaxisvanillaplus.client.PotionBandolierClientHandler.isOverlayActive();
+            texture = POTION_BANDOLIER_HOTBAR_TEXTURE;
+            items = net.mastermaxi.mastermaxisvanillaplus.item.PotionBandolierItem.getStoredPotions(bandolierStack);
+            slots = net.mastermaxi.mastermaxisvanillaplus.item.PotionBandolierItem.SLOTS;
+            if (targetActive) {
+                selectedIndex = net.mastermaxi.mastermaxisvanillaplus.client.PotionBandolierClientHandler.getSelectedIndex();
+                if (selectedIndex >= 0 && selectedIndex < items.size() && !items.get(selectedIndex).isEmpty()) {
+                    tooltipText = items.get(selectedIndex).getName();
+                }
+            }
+        } else if (!toolPouchStack.isEmpty()) {
+            currentItem = toolPouchStack.getItem();
+            targetActive = net.mastermaxi.mastermaxisvanillaplus.client.ToolPouchClientHandler.isOverlayActive();
+            texture = TOOL_POUCH_HOTBAR_TEXTURE;
+            items = net.mastermaxi.mastermaxisvanillaplus.item.ToolPouchItem.getStoredTools(toolPouchStack);
+            slots = net.mastermaxi.mastermaxisvanillaplus.item.ToolPouchItem.SLOTS;
+            if (targetActive) {
+                selectedIndex = net.mastermaxi.mastermaxisvanillaplus.client.ToolPouchClientHandler.getSelectedIndex();
+                if (selectedIndex >= 0 && selectedIndex < items.size() && !items.get(selectedIndex).isEmpty()) {
+                    tooltipText = items.get(selectedIndex).getName();
+                }
+            }
+        } else {
+            currentItem = sackStack.getItem();
+            net.mastermaxi.mastermaxisvanillaplus.component.BuildingSackState state = sackStack.getOrDefault(
+                    net.mastermaxi.mastermaxisvanillaplus.component.ModDataComponentTypes.BUILDING_SACK_STATE,
+                    net.mastermaxi.mastermaxisvanillaplus.component.BuildingSackState.DEFAULT
+            );
+            targetActive = state.active();
+            texture = BUILDING_SACK_HOTBAR_TEXTURE;
+            items = net.mastermaxi.mastermaxisvanillaplus.item.BuildingSackItem.getStoredBlocks(sackStack);
+            slots = net.mastermaxi.mastermaxisvanillaplus.item.BuildingSackItem.SLOTS;
+        }
+
+        net.mastermaxi.mastermaxisvanillaplus.client.ModClientConfig config = net.mastermaxi.mastermaxisvanillaplus.client.ModClientConfig.getInstance();
+        long now = System.nanoTime();
+        float dt = this.mastermaxisvanillaplus$beltLastFrameNs == 0L
+                ? 0.0F
+                : Math.min((now - this.mastermaxisvanillaplus$beltLastFrameNs) / 1_000_000_000.0F, 0.1F);
+        this.mastermaxisvanillaplus$beltLastFrameNs = now;
+
+        float target = targetActive ? 1.0F : 0.0F;
+        if (this.mastermaxisvanillaplus$lastBeltItem != currentItem || !config.animateBeltTransition) {
+            this.mastermaxisvanillaplus$lastBeltItem = currentItem;
+            this.mastermaxisvanillaplus$beltAnimProgress = target;
+        } else if (this.mastermaxisvanillaplus$beltAnimProgress != target) {
+            float step = dt / BELT_ANIM_DURATION_SECONDS;
+            if (this.mastermaxisvanillaplus$beltAnimProgress < target) {
+                this.mastermaxisvanillaplus$beltAnimProgress = Math.min(target, this.mastermaxisvanillaplus$beltAnimProgress + step);
+            } else {
+                this.mastermaxisvanillaplus$beltAnimProgress = Math.max(target, this.mastermaxisvanillaplus$beltAnimProgress - step);
             }
         }
-        return y;
+
+        if (!config.showBeltPreview && this.mastermaxisvanillaplus$beltAnimProgress <= 0.001F) {
+            return;
+        }
+
+        float t = this.mastermaxisvanillaplus$beltAnimProgress;
+        float eased = t * t * (3.0F - 2.0F * t);
+
+        int textureWidth = 2 + slots * 20;
+        int textureHeight = 22;
+
+        float previewScale = BELT_PREVIEW_SCALE;
+        float previewX = context.getScaledWindowWidth() - textureWidth * previewScale - BELT_PREVIEW_MARGIN;
+        float previewY = context.getScaledWindowHeight() - textureHeight * previewScale - BELT_PREVIEW_MARGIN;
+
+        boolean hasStatusBars = this.client.interactionManager != null && this.client.interactionManager.hasStatusBars();
+        float activeScale = 1.0F;
+        float activeX = (context.getScaledWindowWidth() - textureWidth) / 2.0F;
+        float activeY = hasStatusBars
+                ? (context.getScaledWindowHeight() - textureHeight - 50)
+                : (context.getScaledWindowHeight() - textureHeight - 26);
+
+        float renderX = MathHelper.lerp(eased, previewX, activeX);
+        float renderY = MathHelper.lerp(eased, previewY, activeY);
+        float renderScale = MathHelper.lerp(eased, previewScale, activeScale);
+
+        int startTint = config.showBeltPreview ? BELT_PREVIEW_TINT : 0x00B0B0B0;
+        int slotColor = net.minecraft.util.math.ColorHelper.lerp(eased, startTint, 0xFFFFFFFF);
+        boolean drawItems = config.showBeltPreview || eased >= 0.2F;
+
+        context.getMatrices().push();
+        context.getMatrices().translate(renderX, renderY, 0.0F);
+        context.getMatrices().scale(renderScale, renderScale, 1.0F);
+
+        context.drawTexture(RenderLayer::getGuiTextured, texture, 0, 0, 0.0F, 0.0F, textureWidth, textureHeight, textureWidth, textureHeight, slotColor);
+
+        if (selectedIndex >= 0 && selectedIndex < slots && eased > 0.05F) {
+            int selX = selectedIndex * 20 - 1;
+            int selAlpha = MathHelper.clamp((int) (eased * 255.0F), 0, 255);
+            int selColor = net.minecraft.util.math.ColorHelper.withAlpha(selAlpha, 0xFFFFFF);
+            context.drawGuiTexture(RenderLayer::getGuiTextured, HOTBAR_SELECTION_SPRITE, selX, -1, 24, 23, selColor);
+        }
+
+        if (drawItems) {
+            for (int i = 0; i < slots && i < items.size(); i++) {
+                ItemStack item = items.get(i);
+                if (!item.isEmpty()) {
+                    int itemX = 3 + i * 20;
+                    int itemY = 3;
+                    context.drawItem(item, itemX, itemY);
+                    context.drawStackOverlay(this.client.textRenderer, item, itemX, itemY);
+                }
+            }
+        }
+
+        context.getMatrices().pop();
+
+        if (tooltipText != null && eased > 0.65F) {
+            int alpha = MathHelper.clamp((int) (((eased - 0.65F) / 0.35F) * 255.0F), 0, 255);
+            if (alpha > 8) {
+                int textWidth = this.client.textRenderer.getWidth(tooltipText);
+                int textX = Math.round(renderX + (textureWidth * renderScale - textWidth) / 2.0F);
+                int textY = Math.round(renderY) - 12;
+                context.drawTextWithShadow(this.client.textRenderer, tooltipText, textX, textY, net.minecraft.util.math.ColorHelper.withAlpha(alpha, 0xFFFFFF));
+            }
+        }
     }
 
     @Unique

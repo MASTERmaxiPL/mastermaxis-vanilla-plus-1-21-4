@@ -213,6 +213,12 @@
   "key.mastermaxisvanillaplus.open_backpack": "Otwórz plecak",
   "key.mastermaxisvanillaplus.place_backpack": "Postaw plecak",
   "key.mastermaxisvanillaplus.open_belt": "Otwórz pas",
+  "key.mastermaxisvanillaplus.belt_config": "Konfiguracja HUD pasa",
+  "gui.mastermaxisvanillaplus.belt_config.title": "Ustawienia HUD pasa",
+  "gui.mastermaxisvanillaplus.belt_config.show_preview": "Podgląd w prawym dolnym rogu",
+  "gui.mastermaxisvanillaplus.belt_config.animate_transition": "Animacja przejścia",
+  "gui.mastermaxisvanillaplus.belt_config.button": "HUD",
+  "gui.mastermaxisvanillaplus.belt_config.button_tooltip": "Konfiguruj podgląd i animację HUD pasa",
   "accessories.slot.belt": "Pas",
   "accessories.slot.belt.cosmetic": "Ozdobny pas"
 }

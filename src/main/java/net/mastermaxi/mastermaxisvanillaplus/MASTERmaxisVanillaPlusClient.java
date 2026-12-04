@@ -132,6 +132,8 @@ public class MASTERmaxisVanillaPlusClient implements ClientModInitializer {
         io.wispforest.accessories.api.client.AccessoriesRendererRegistry.registerRenderer(net.mastermaxi.mastermaxisvanillaplus.item.ItemInit.ENDER_BACKPACK, () -> accessoryRenderer);
         io.wispforest.accessories.api.client.AccessoriesRendererRegistry.registerRenderer(net.mastermaxi.mastermaxisvanillaplus.item.ItemInit.QUIVER, () -> accessoryRenderer);
 
+        net.mastermaxi.mastermaxisvanillaplus.client.ModClientConfig.load();
+
         // Register Keybindings
         KEY_OPEN_BACKPACK = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(
                 new net.minecraft.client.option.KeyBinding(
@@ -159,6 +161,24 @@ public class MASTERmaxisVanillaPlusClient implements ClientModInitializer {
                         "category.mastermaxisvanillaplus"
                 )
         );
+        KEY_BELT_CONFIG = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(
+                new net.minecraft.client.option.KeyBinding(
+                        "key.mastermaxisvanillaplus.belt_config",
+                        org.lwjgl.glfw.GLFW.GLFW_KEY_UNKNOWN,
+                        "category.mastermaxisvanillaplus"
+                )
+        );
+
+        net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
+                dispatcher.register(
+                        net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal("beltconfig")
+                                .executes(context -> {
+                                    net.minecraft.client.MinecraftClient mc = context.getSource().getClient();
+                                    mc.send(() -> mc.setScreen(new net.mastermaxi.mastermaxisvanillaplus.client.gui.screen.BeltHudConfigScreen(null)));
+                                    return 1;
+                                })
+                )
+        );
 
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (KEY_OPEN_BACKPACK.wasPressed()) {
@@ -166,6 +186,9 @@ public class MASTERmaxisVanillaPlusClient implements ClientModInitializer {
             }
             while (KEY_PLACE_BACKPACK.wasPressed()) {
                 net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new net.mastermaxi.mastermaxisvanillaplus.network.PlaceBackpackC2SPayload());
+            }
+            while (KEY_BELT_CONFIG.wasPressed()) {
+                client.setScreen(new net.mastermaxi.mastermaxisvanillaplus.client.gui.screen.BeltHudConfigScreen(client.currentScreen));
             }
             while (KEY_OPEN_BELT.wasPressed()) {
                 if (net.minecraft.client.gui.screen.Screen.hasShiftDown()) {
@@ -222,4 +245,5 @@ public class MASTERmaxisVanillaPlusClient implements ClientModInitializer {
     public static net.minecraft.client.option.KeyBinding KEY_OPEN_BACKPACK;
     public static net.minecraft.client.option.KeyBinding KEY_PLACE_BACKPACK;
     public static net.minecraft.client.option.KeyBinding KEY_OPEN_BELT;
+    public static net.minecraft.client.option.KeyBinding KEY_BELT_CONFIG;
 }

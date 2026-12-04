@@ -1,7 +1,10 @@
 package net.mastermaxi.mastermaxisvanillaplus.client.gui.screen;
 
+import net.mastermaxi.mastermaxisvanillaplus.screen.AbstractBeltBagScreenHandler;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
+import net.minecraft.client.gui.tooltip.Tooltip;
+import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.screen.ScreenHandler;
@@ -30,6 +33,22 @@ public abstract class AbstractAccessoryContainerScreen<T extends ScreenHandler> 
         this.titleY = 6;
         this.playerInventoryTitleX = 8;
         this.playerInventoryTitleY = HIDDEN_TITLE_Y;
+
+        if (this.handler instanceof AbstractBeltBagScreenHandler) {
+            this.addDrawableChild(
+                    ButtonWidget.builder(
+                                    Text.translatable("gui.mastermaxisvanillaplus.belt_config.button"),
+                                    button -> {
+                                        if (this.client != null) {
+                                            this.client.setScreen(new BeltHudConfigScreen(this));
+                                        }
+                                    }
+                            )
+                            .dimensions(this.x + this.backgroundWidth - 28, this.y + 6, 26, 16)
+                            .tooltip(Tooltip.of(Text.translatable("gui.mastermaxisvanillaplus.belt_config.button_tooltip")))
+                            .build()
+            );
+        }
     }
 
     @Override

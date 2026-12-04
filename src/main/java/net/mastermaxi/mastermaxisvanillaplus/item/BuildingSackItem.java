@@ -19,7 +19,7 @@ import net.minecraft.world.World;
 
 public class BuildingSackItem extends Item implements Accessory, BeltStorageItem {
 
-    public static final int SLOTS = 6;
+    public static final int SLOTS = 4;
 
     public BuildingSackItem(Settings settings) {
         super(settings.maxCount(1));

@@ -23,7 +23,7 @@ public abstract class AbstractBeltBagScreenHandler extends ScreenHandler {
         Slot create(Inventory inventory, int index, int x, int y);
     }
 
-    private static final int[] BELT_SLOT_X = {30, 50, 70, 90, 110, 130};
+    private static final int[] BELT_SLOT_X = {50, 70, 90, 110};
     private static final int PLAYER_INV_SLOTS = 36;
 
     protected final ItemStack bagStack;

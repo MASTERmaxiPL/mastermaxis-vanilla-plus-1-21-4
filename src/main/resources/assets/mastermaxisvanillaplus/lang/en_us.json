@@ -213,6 +213,12 @@
   "key.mastermaxisvanillaplus.open_backpack": "Open Backpack",
   "key.mastermaxisvanillaplus.place_backpack": "Place Backpack",
   "key.mastermaxisvanillaplus.open_belt": "Open Belt",
+  "key.mastermaxisvanillaplus.belt_config": "Belt HUD Config",
+  "gui.mastermaxisvanillaplus.belt_config.title": "Belt HUD Settings",
+  "gui.mastermaxisvanillaplus.belt_config.show_preview": "Bottom-Right Preview",
+  "gui.mastermaxisvanillaplus.belt_config.animate_transition": "Transition Animation",
+  "gui.mastermaxisvanillaplus.belt_config.button": "HUD",
+  "gui.mastermaxisvanillaplus.belt_config.button_tooltip": "Configure Belt HUD Preview & Animation",
   "accessories.slot.belt": "Belt",
   "accessories.slot.belt.cosmetic": "Cosmetic Belt"
 }

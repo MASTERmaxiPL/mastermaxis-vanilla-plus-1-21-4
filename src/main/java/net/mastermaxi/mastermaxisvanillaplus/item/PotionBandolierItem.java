@@ -19,7 +19,7 @@ import net.minecraft.world.World;
 
 public class PotionBandolierItem extends Item implements Accessory, BeltStorageItem {
 
-    public static final int SLOTS = 6;
+    public static final int SLOTS = 4;
     public static final int MAX_POTION_STACK = 3;
 
     public PotionBandolierItem(Settings settings) {
